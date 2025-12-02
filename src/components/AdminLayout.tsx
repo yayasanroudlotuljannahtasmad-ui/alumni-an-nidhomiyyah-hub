@@ -8,7 +8,8 @@ import {
   ImageIcon, 
   Wallet, 
   LogOut,
-  Megaphone
+  Megaphone,
+  FileText
 } from "lucide-react";
 import {
   Sidebar,
@@ -97,6 +98,11 @@ export default function AdminLayout() {
       title: "Berita",
       icon: Newspaper,
       url: "/admin/content",
+    },
+    {
+      title: "Halaman",
+      icon: FileText,
+      url: "/admin/pages",
     },
     {
       title: "Galeri",
