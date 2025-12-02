@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import * as XLSX from 'xlsx';
 
@@ -25,6 +26,7 @@ interface Transaction {
   nominal: number;
   keterangan: string;
   alumni_id: string | null;
+  fund_type: string;
   profiles?: {
     full_name: string | null;
   } | null;
@@ -113,6 +115,8 @@ function AlumniCombobox({ alumniList, value, onSelect }: AlumniComboboxProps) {
   );
 }
 
+type FundType = 'general' | 'haul';
+
 export default function AdminFinance() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [filteredTransactions, setFilteredTransactions] = useState<Transaction[]>([]);
@@ -120,9 +124,11 @@ export default function AdminFinance() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
-  const [alumniComboOpen, setAlumniComboOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  
+  // Active fund tab
+  const [activeFund, setActiveFund] = useState<FundType>('general');
   
   // Form state
   const [formData, setFormData] = useState({
@@ -132,6 +138,7 @@ export default function AdminFinance() {
     nominal: "",
     keterangan: "",
     alumni_id: "none",
+    fund_type: "general" as FundType,
   });
 
   // Filter state
@@ -155,6 +162,7 @@ export default function AdminFinance() {
     tanggal_transaksi: new Date().toISOString().split("T")[0],
     tipe: "Pemasukan",
     kategori: "",
+    fund_type: "general" as FundType,
   });
 
   const [bulkRows, setBulkRows] = useState<BulkRow[]>([
@@ -167,7 +175,13 @@ export default function AdminFinance() {
 
   useEffect(() => {
     applyFilters();
-  }, [transactions, filters]);
+  }, [transactions, filters, activeFund]);
+
+  // Update form fund_type when tab changes
+  useEffect(() => {
+    setFormData(prev => ({ ...prev, fund_type: activeFund }));
+    setBulkFormData(prev => ({ ...prev, fund_type: activeFund }));
+  }, [activeFund]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -203,6 +217,9 @@ export default function AdminFinance() {
 
   const applyFilters = () => {
     let filtered = [...transactions];
+
+    // Filter by fund type (primary filter)
+    filtered = filtered.filter(t => t.fund_type === activeFund);
 
     // Filter by date range
     if (filters.startDate) {
@@ -250,6 +267,7 @@ export default function AdminFinance() {
             nominal: parseFloat(formData.nominal),
             keterangan: formData.keterangan,
             alumni_id: formData.alumni_id === "none" ? null : formData.alumni_id,
+            fund_type: formData.fund_type,
           })
           .eq("id", editingTransaction.id);
 
@@ -264,6 +282,7 @@ export default function AdminFinance() {
           nominal: parseFloat(formData.nominal),
           keterangan: formData.keterangan,
           alumni_id: formData.alumni_id === "none" ? null : formData.alumni_id,
+          fund_type: formData.fund_type,
         });
 
         if (error) throw error;
@@ -287,6 +306,7 @@ export default function AdminFinance() {
       nominal: "",
       keterangan: "",
       alumni_id: "none",
+      fund_type: activeFund,
     });
     setEditMode(false);
     setEditingTransaction(null);
@@ -302,6 +322,7 @@ export default function AdminFinance() {
       nominal: transaction.nominal.toString(),
       keterangan: transaction.keterangan,
       alumni_id: transaction.alumni_id || "none",
+      fund_type: (transaction.fund_type || 'general') as FundType,
     });
     setDialogOpen(true);
   };
@@ -325,12 +346,14 @@ export default function AdminFinance() {
   };
 
   const exportToExcel = () => {
+    const fundLabel = activeFund === 'general' ? 'Kas_Umum' : 'Dana_Haul';
     const exportData = filteredTransactions.map(t => ({
       Tanggal: new Date(t.tanggal_transaksi).toLocaleDateString("id-ID"),
       Tipe: t.tipe,
       Kategori: t.kategori,
       "Nama Alumni": t.profiles?.full_name || "Umum",
       Keterangan: t.keterangan,
+      "Sumber Dana": t.fund_type === 'general' ? 'Kas Umum' : 'Dana Haul',
       Pemasukan: t.tipe === "Pemasukan" ? t.nominal : 0,
       Pengeluaran: t.tipe === "Pengeluaran" ? t.nominal : 0,
     }));
@@ -338,7 +361,7 @@ export default function AdminFinance() {
     const ws = XLSX.utils.json_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Transaksi");
-    XLSX.writeFile(wb, `Laporan_Keuangan_${new Date().toISOString().split('T')[0]}.xlsx`);
+    XLSX.writeFile(wb, `Laporan_Keuangan_${fundLabel}_${new Date().toISOString().split('T')[0]}.xlsx`);
     toast.success("File Excel berhasil diunduh");
   };
 
@@ -405,6 +428,7 @@ export default function AdminFinance() {
         nominal: parseFloat(row.nominal),
         keterangan: row.keterangan || `${bulkFormData.kategori} - ${row.alumni_name}`,
         alumni_id: row.alumni_id,
+        fund_type: bulkFormData.fund_type,
       }));
 
       const { error } = await supabase.from("transactions").insert(insertData);
@@ -426,6 +450,7 @@ export default function AdminFinance() {
       tanggal_transaksi: new Date().toISOString().split("T")[0],
       tipe: "Pemasukan",
       kategori: "",
+      fund_type: activeFund,
     });
     setBulkRows([{ 
       id: crypto.randomUUID(), 
@@ -450,10 +475,6 @@ export default function AdminFinance() {
       </div>
     );
   }
-
-  const filteredAlumniList = alumniList.filter(alumni =>
-    alumni.full_name?.toLowerCase().includes(filters.alumniSearch.toLowerCase())
-  );
 
   return (
     <div className="p-6 space-y-6">
@@ -485,7 +506,7 @@ export default function AdminFinance() {
                     <CardTitle className="text-sm">Data Umum (Untuk Semua Transaksi)</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="grid md:grid-cols-3 gap-4">
+                    <div className="grid md:grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="bulk-tanggal">Tanggal Transaksi</Label>
                         <Input
@@ -511,6 +532,8 @@ export default function AdminFinance() {
                           </SelectContent>
                         </Select>
                       </div>
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="bulk-kategori">Kategori</Label>
                         <Input
@@ -520,6 +543,21 @@ export default function AdminFinance() {
                           placeholder="Contoh: Iuran Haul 2025"
                           required
                         />
+                      </div>
+                      <div>
+                        <Label htmlFor="bulk-fund-type">Sumber Dana</Label>
+                        <Select
+                          value={bulkFormData.fund_type}
+                          onValueChange={(value: FundType) => setBulkFormData({ ...bulkFormData, fund_type: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="bg-background z-50">
+                            <SelectItem value="general">Kas Umum</SelectItem>
+                            <SelectItem value="haul">Dana Haul</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                   </CardContent>
@@ -656,6 +694,22 @@ export default function AdminFinance() {
                 </div>
 
                 <div>
+                  <Label htmlFor="fund_type">Sumber Dana</Label>
+                  <Select
+                    value={formData.fund_type}
+                    onValueChange={(value: FundType) => setFormData({ ...formData, fund_type: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background z-50">
+                      <SelectItem value="general">Kas Umum</SelectItem>
+                      <SelectItem value="haul">Dana Haul</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
                   <Label htmlFor="kategori">Kategori</Label>
                   <Input
                     id="kategori"
@@ -729,9 +783,50 @@ export default function AdminFinance() {
         </div>
       </div>
 
+      {/* Fund Type Tabs */}
+      <Tabs value={activeFund} onValueChange={(value) => setActiveFund(value as FundType)} className="w-full">
+        <TabsList className="grid w-full max-w-md grid-cols-2">
+          <TabsTrigger 
+            value="general" 
+            className="data-[state=active]:bg-green-600 data-[state=active]:text-white"
+          >
+            💰 Kas Umum
+          </TabsTrigger>
+          <TabsTrigger 
+            value="haul" 
+            className="data-[state=active]:bg-amber-500 data-[state=active]:text-white"
+          >
+            🕌 Dana Haul
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {/* Fund Indicator Banner */}
+      <div className={cn(
+        "rounded-lg p-4 border-2",
+        activeFund === 'general' 
+          ? "bg-green-50 border-green-200 dark:bg-green-950/20 dark:border-green-800" 
+          : "bg-amber-50 border-amber-200 dark:bg-amber-950/20 dark:border-amber-800"
+      )}>
+        <p className={cn(
+          "font-semibold text-lg",
+          activeFund === 'general' ? "text-green-700 dark:text-green-400" : "text-amber-700 dark:text-amber-400"
+        )}>
+          {activeFund === 'general' ? '💰 Buku Kas Umum' : '🕌 Buku Dana Haul'}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {activeFund === 'general' 
+            ? 'Transaksi operasional dan iuran rutin alumni' 
+            : 'Transaksi khusus untuk acara Haul tahunan'}
+        </p>
+      </div>
+
       {/* Balance Cards */}
       <div className="grid md:grid-cols-3 gap-4">
-        <Card>
+        <Card className={cn(
+          "border-l-4",
+          activeFund === 'general' ? "border-l-green-500" : "border-l-amber-500"
+        )}>
           <CardHeader>
             <CardTitle className="text-sm text-muted-foreground">Total Pemasukan</CardTitle>
           </CardHeader>
@@ -739,7 +834,10 @@ export default function AdminFinance() {
             <p className="text-2xl font-bold text-green-600">{formatCurrency(income)}</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className={cn(
+          "border-l-4",
+          activeFund === 'general' ? "border-l-green-500" : "border-l-amber-500"
+        )}>
           <CardHeader>
             <CardTitle className="text-sm text-muted-foreground">Total Pengeluaran</CardTitle>
           </CardHeader>
@@ -747,12 +845,17 @@ export default function AdminFinance() {
             <p className="text-2xl font-bold text-red-600">{formatCurrency(expense)}</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className={cn(
+          "border-l-4",
+          activeFund === 'general' ? "border-l-green-500" : "border-l-amber-500"
+        )}>
           <CardHeader>
-            <CardTitle className="text-sm text-muted-foreground">Saldo Akhir</CardTitle>
+            <CardTitle className="text-sm text-muted-foreground">
+              Saldo {activeFund === 'general' ? 'Kas Umum' : 'Dana Haul'}
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className={`text-2xl font-bold ${balance >= 0 ? 'text-primary' : 'text-red-600'}`}>
+            <p className={`text-2xl font-bold ${balance >= 0 ? (activeFund === 'general' ? 'text-green-600' : 'text-amber-600') : 'text-red-600'}`}>
               {formatCurrency(balance)}
             </p>
           </CardContent>
@@ -821,7 +924,7 @@ export default function AdminFinance() {
         <CardContent>
           {filteredTransactions.length === 0 ? (
             <p className="text-center py-8 text-muted-foreground">
-              Tidak ada transaksi ditemukan
+              Tidak ada transaksi ditemukan untuk {activeFund === 'general' ? 'Kas Umum' : 'Dana Haul'}
             </p>
           ) : (
             <>
@@ -902,41 +1005,40 @@ export default function AdminFinance() {
                           </p>
                           <Badge variant="outline" className="mt-1">{transaction.kategori}</Badge>
                         </div>
-                        <div className="flex items-center gap-1">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleEdit(transaction)}
-                            className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleDelete(transaction.id)}
-                            className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </div>
-                      <div>
-                        <p className="font-bold text-sm">
-                          {transaction.profiles?.full_name || (
-                            <span className="text-muted-foreground">Transaksi Umum</span>
-                          )}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {transaction.keterangan}
+                        <p
+                          className={`font-bold text-lg ${
+                            transaction.tipe === "Pemasukan" ? "text-green-600" : "text-red-600"
+                          }`}
+                        >
+                          {transaction.tipe === "Pemasukan" ? "+" : "-"}
+                          {formatCurrency(transaction.nominal)}
                         </p>
                       </div>
-                      <div className="pt-2 border-t">
-                        <p className={`text-lg font-bold ${
-                          transaction.tipe === "Pemasukan" ? "text-green-600" : "text-red-600"
-                        }`}>
-                          {transaction.tipe === "Pemasukan" ? "+" : "-"} {formatCurrency(transaction.nominal)}
+                      <p className="text-sm">{transaction.keterangan}</p>
+                      {transaction.profiles?.full_name && (
+                        <p className="text-xs text-muted-foreground">
+                          Alumni: {transaction.profiles.full_name}
                         </p>
+                      )}
+                      <div className="flex justify-end gap-2 pt-2 border-t">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleEdit(transaction)}
+                          className="text-blue-600"
+                        >
+                          <Pencil className="h-4 w-4 mr-1" />
+                          Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDelete(transaction.id)}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" />
+                          Hapus
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>

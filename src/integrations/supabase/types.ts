@@ -216,6 +216,7 @@ export type Database = {
         Row: {
           alumni_id: string | null
           created_at: string
+          fund_type: string
           id: string
           kategori: string
           keterangan: string
@@ -226,6 +227,7 @@ export type Database = {
         Insert: {
           alumni_id?: string | null
           created_at?: string
+          fund_type?: string
           id?: string
           kategori: string
           keterangan: string
@@ -236,6 +238,7 @@ export type Database = {
         Update: {
           alumni_id?: string | null
           created_at?: string
+          fund_type?: string
           id?: string
           kategori?: string
           keterangan?: string

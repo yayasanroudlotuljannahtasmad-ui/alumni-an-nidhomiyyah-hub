@@ -14,13 +14,15 @@ interface Transaction {
   kategori: string;
   nominal: number;
   keterangan: string;
+  fund_type: string;
 }
 
 export default function AlumniFinanceWidget() {
   const navigate = useNavigate();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
-  const [totalContribution, setTotalContribution] = useState(0);
+  const [totalGeneral, setTotalGeneral] = useState(0);
+  const [totalHaul, setTotalHaul] = useState(0);
 
   useEffect(() => {
     fetchMyTransactions();
@@ -42,12 +44,17 @@ export default function AlumniFinanceWidget() {
 
       setTransactions(data || []);
 
-      // Calculate total contribution (only Pemasukan)
-      const total = (data || [])
-        .filter(t => t.tipe === "Pemasukan")
+      // Calculate total contribution by fund type (only Pemasukan)
+      const generalTotal = (data || [])
+        .filter(t => t.tipe === "Pemasukan" && (t.fund_type === 'general' || !t.fund_type))
         .reduce((sum, t) => sum + Number(t.nominal), 0);
       
-      setTotalContribution(total);
+      const haulTotal = (data || [])
+        .filter(t => t.tipe === "Pemasukan" && t.fund_type === 'haul')
+        .reduce((sum, t) => sum + Number(t.nominal), 0);
+      
+      setTotalGeneral(generalTotal);
+      setTotalHaul(haulTotal);
     } catch (error) {
       console.error("Error fetching transactions:", error);
     } finally {
@@ -63,6 +70,13 @@ export default function AlumniFinanceWidget() {
     }).format(amount);
   };
 
+  const getFundBadge = (fundType: string) => {
+    if (fundType === 'haul') {
+      return <Badge className="bg-amber-500 text-white text-xs">Dana Haul</Badge>;
+    }
+    return <Badge className="bg-green-600 text-white text-xs">Kas Umum</Badge>;
+  };
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -71,6 +85,8 @@ export default function AlumniFinanceWidget() {
       </div>
     );
   }
+
+  const totalContribution = totalGeneral + totalHaul;
 
   return (
     <div className="space-y-4">
@@ -82,9 +98,24 @@ export default function AlumniFinanceWidget() {
         </CardHeader>
         <CardContent>
           <p className="text-3xl font-bold text-primary">{formatCurrency(totalContribution)}</p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Dari {transactions.filter(t => t.tipe === "Pemasukan").length} transaksi
-          </p>
+          
+          {/* Breakdown by Fund Type */}
+          <div className="mt-4 space-y-2 pt-3 border-t">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-lg">💰</span>
+                <span className="text-sm text-muted-foreground">Kas Umum</span>
+              </div>
+              <span className="font-semibold text-green-600">{formatCurrency(totalGeneral)}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-lg">🕌</span>
+                <span className="text-sm text-muted-foreground">Dana Haul</span>
+              </div>
+              <span className="font-semibold text-amber-600">{formatCurrency(totalHaul)}</span>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -108,10 +139,11 @@ export default function AlumniFinanceWidget() {
                   className="flex items-start justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors"
                 >
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <Badge variant="outline" className="text-xs">
                         {transaction.kategori}
                       </Badge>
+                      {getFundBadge(transaction.fund_type || 'general')}
                       <Badge
                         variant={transaction.tipe === "Pemasukan" ? "default" : "destructive"}
                         className="text-xs"
