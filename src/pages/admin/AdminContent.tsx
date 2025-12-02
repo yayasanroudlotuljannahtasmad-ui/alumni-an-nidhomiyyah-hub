@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Plus, Edit, Trash2 } from "lucide-react";
+import { Plus, Edit, Trash2, Check } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +23,10 @@ interface Article {
   category: string;
   status: string;
   created_at: string;
+  author_id: string;
+  profiles?: {
+    full_name: string | null;
+  };
 }
 
 export default function AdminContent() {
@@ -33,6 +37,7 @@ export default function AdminContent() {
   const [editingArticle, setEditingArticle] = useState<Article | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [articleToDelete, setArticleToDelete] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<string>("all");
   const [formData, setFormData] = useState({
     title: "",
     content: "",
@@ -61,19 +66,33 @@ export default function AdminContent() {
     }
   };
 
+  const handleApprove = async (id: string) => {
+    const { error } = await supabase
+      .from("articles")
+      .update({ status: "published" })
+      .eq("id", id);
+
+    if (error) {
+      toast.error("Gagal menyetujui artikel");
+      return;
+    }
+    toast.success("Artikel berhasil disetujui");
+    fetchArticles();
+  };
+
   const handleImageUpload = async (file: File) => {
     const fileExt = file.name.split(".").pop();
     const fileName = `${Math.random()}.${fileExt}`;
     const filePath = `${fileName}`;
 
     const { error: uploadError, data } = await supabase.storage
-      .from("news-images")
+      .from("articles")
       .upload(filePath, file);
 
     if (uploadError) throw uploadError;
 
     const { data: { publicUrl } } = supabase.storage
-      .from("news-images")
+      .from("articles")
       .getPublicUrl(filePath);
 
     return publicUrl;
@@ -264,6 +283,7 @@ export default function AdminContent() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
                     <SelectItem value="published">Published</SelectItem>
                   </SelectContent>
                 </Select>
@@ -303,58 +323,90 @@ export default function AdminContent() {
         </Dialog>
       </div>
 
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
+        <TabsList>
+          <TabsTrigger value="all">Semua ({articles.length})</TabsTrigger>
+          <TabsTrigger value="pending">
+            Pending ({articles.filter(a => a.status === "pending").length})
+          </TabsTrigger>
+          <TabsTrigger value="published">Published</TabsTrigger>
+          <TabsTrigger value="draft">Draft</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
       <div className="space-y-4">
-        {articles.length === 0 ? (
-          <Card>
-            <CardContent className="p-8 text-center text-muted-foreground">
-              Belum ada artikel
-            </CardContent>
-          </Card>
-        ) : (
-          articles.map((article) => (
-            <Card key={article.id}>
-              <CardContent className="p-4">
-                <div className="flex gap-4">
-                  {article.image_url && (
-                    <img
-                      src={article.image_url}
-                      alt={article.title}
-                      className="w-24 h-24 object-cover rounded"
-                    />
-                  )}
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-lg">{article.title}</h3>
-                    <div className="flex gap-2 mt-2">
-                      <Badge variant="outline">{article.category}</Badge>
-                      <Badge variant={article.status === "published" ? "default" : "secondary"}>
-                        {article.status}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-2">
-                      {new Date(article.created_at).toLocaleDateString("id-ID")}
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleEdit(article)}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => handleDeleteClick(article.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
+        {(() => {
+          const filteredArticles = activeTab === "all" 
+            ? articles 
+            : articles.filter(a => a.status === activeTab);
+
+          return filteredArticles.length === 0 ? (
+            <Card>
+              <CardContent className="p-8 text-center text-muted-foreground">
+                Belum ada artikel
               </CardContent>
             </Card>
-          ))
-        )}
+          ) : (
+            filteredArticles.map((article) => (
+              <Card key={article.id}>
+                <CardContent className="p-4">
+                  <div className="flex gap-4">
+                    {article.image_url && (
+                      <img
+                        src={article.image_url}
+                        alt={article.title}
+                        className="w-24 h-24 object-cover rounded"
+                      />
+                    )}
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-lg">{article.title}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        oleh {article.profiles?.full_name || "Unknown"}
+                      </p>
+                      <div className="flex gap-2 mt-2">
+                        <Badge variant="outline">{article.category}</Badge>
+                        <Badge variant={
+                          article.status === "published" ? "default" : 
+                          article.status === "pending" ? "secondary" : "outline"
+                        }>
+                          {article.status}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {new Date(article.created_at).toLocaleDateString("id-ID")}
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      {article.status === "pending" && (
+                        <Button
+                          size="sm"
+                          variant="default"
+                          onClick={() => handleApprove(article.id)}
+                        >
+                          <Check className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleEdit(article)}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => handleDeleteClick(article.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          );
+        })()}
       </div>
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
