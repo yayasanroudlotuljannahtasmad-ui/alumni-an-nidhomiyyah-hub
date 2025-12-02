@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Menu, X, LogOut, Globe } from "lucide-react";
+import { Menu, X, LogOut, Globe, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -12,10 +12,28 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  navigationMenuTriggerStyle,
+} from "@/components/ui/navigation-menu";
+import { cn } from "@/lib/utils";
+
+interface PageItem {
+  id: string;
+  title: string;
+  slug: string;
+  category: 'about' | 'services' | 'programs';
+}
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [pages, setPages] = useState<PageItem[]>([]);
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -38,8 +56,26 @@ const Navbar = () => {
       setIsLoggedIn(!!session);
     });
 
+    fetchPages();
+
     return () => subscription.unsubscribe();
   }, []);
+
+  const fetchPages = async () => {
+    const { data } = await supabase
+      .from("pages")
+      .select("id, title, slug, category")
+      .eq("is_published", true)
+      .order("title");
+
+    setPages(data || []);
+  };
+
+  const groupedPages = {
+    about: pages.filter((p) => p.category === "about"),
+    services: pages.filter((p) => p.category === "services"),
+    programs: pages.filter((p) => p.category === "programs"),
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -66,13 +102,84 @@ const Navbar = () => {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-1">
-            {!isDashboard && navLinks.map((link) => (
-              <Link key={link.path} to={link.path}>
-                <Button variant="ghost" className="text-white hover:text-white hover:bg-emerald-800">
-                  {link.name}
-                </Button>
-              </Link>
-            ))}
+            {!isDashboard && (
+              <NavigationMenu>
+                <NavigationMenuList>
+                  {navLinks.map((link) => (
+                    <NavigationMenuItem key={link.path}>
+                      <Link to={link.path}>
+                        <NavigationMenuLink className={cn(navigationMenuTriggerStyle(), "bg-transparent text-white hover:bg-emerald-800 hover:text-white")}>
+                          {link.name}
+                        </NavigationMenuLink>
+                      </Link>
+                    </NavigationMenuItem>
+                  ))}
+
+                  {groupedPages.about.length > 0 && (
+                    <NavigationMenuItem>
+                      <NavigationMenuTrigger className="bg-transparent text-white hover:bg-emerald-800 hover:text-white data-[state=open]:bg-emerald-800">
+                        Tentang Kasan
+                      </NavigationMenuTrigger>
+                      <NavigationMenuContent>
+                        <ul className="grid w-[200px] gap-1 p-2 bg-background">
+                          {groupedPages.about.map((page) => (
+                            <li key={page.id}>
+                              <Link to={`/p/${page.slug}`}>
+                                <NavigationMenuLink className="block select-none rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
+                                  {page.title}
+                                </NavigationMenuLink>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </NavigationMenuContent>
+                    </NavigationMenuItem>
+                  )}
+
+                  {groupedPages.services.length > 0 && (
+                    <NavigationMenuItem>
+                      <NavigationMenuTrigger className="bg-transparent text-white hover:bg-emerald-800 hover:text-white data-[state=open]:bg-emerald-800">
+                        Layanan
+                      </NavigationMenuTrigger>
+                      <NavigationMenuContent>
+                        <ul className="grid w-[200px] gap-1 p-2 bg-background">
+                          {groupedPages.services.map((page) => (
+                            <li key={page.id}>
+                              <Link to={`/p/${page.slug}`}>
+                                <NavigationMenuLink className="block select-none rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
+                                  {page.title}
+                                </NavigationMenuLink>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </NavigationMenuContent>
+                    </NavigationMenuItem>
+                  )}
+
+                  {groupedPages.programs.length > 0 && (
+                    <NavigationMenuItem>
+                      <NavigationMenuTrigger className="bg-transparent text-white hover:bg-emerald-800 hover:text-white data-[state=open]:bg-emerald-800">
+                        Program
+                      </NavigationMenuTrigger>
+                      <NavigationMenuContent>
+                        <ul className="grid w-[200px] gap-1 p-2 bg-background">
+                          {groupedPages.programs.map((page) => (
+                            <li key={page.id}>
+                              <Link to={`/p/${page.slug}`}>
+                                <NavigationMenuLink className="block select-none rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
+                                  {page.title}
+                                </NavigationMenuLink>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </NavigationMenuContent>
+                    </NavigationMenuItem>
+                  )}
+                </NavigationMenuList>
+              </NavigationMenu>
+            )}
             {isLoggedIn ? (
               <>
                 {isDashboard ? (
@@ -112,17 +219,75 @@ const Navbar = () => {
               <SheetHeader>
                 <SheetTitle>Menu</SheetTitle>
               </SheetHeader>
-              <div className="py-6 space-y-1">
-                {!isDashboard && navLinks.map((link) => (
-                  <Link
-                    key={link.path}
-                    to={link.path}
-                    onClick={() => setIsOpen(false)}
-                    className="block px-4 py-3 hover:bg-muted rounded-lg transition-colors"
-                  >
-                    {link.name}
-                  </Link>
-                ))}
+              <div className="py-6 space-y-2">
+                {!isDashboard && (
+                  <>
+                    {navLinks.map((link) => (
+                      <Link
+                        key={link.path}
+                        to={link.path}
+                        onClick={() => setIsOpen(false)}
+                        className="block px-4 py-3 hover:bg-muted rounded-lg transition-colors"
+                      >
+                        {link.name}
+                      </Link>
+                    ))}
+                    
+                    {groupedPages.about.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="px-4 py-2 text-sm font-semibold text-muted-foreground">
+                          Tentang Kasan
+                        </div>
+                        {groupedPages.about.map((page) => (
+                          <Link
+                            key={page.id}
+                            to={`/p/${page.slug}`}
+                            onClick={() => setIsOpen(false)}
+                            className="block px-6 py-2 hover:bg-muted rounded-lg transition-colors text-sm"
+                          >
+                            {page.title}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+
+                    {groupedPages.services.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="px-4 py-2 text-sm font-semibold text-muted-foreground">
+                          Layanan
+                        </div>
+                        {groupedPages.services.map((page) => (
+                          <Link
+                            key={page.id}
+                            to={`/p/${page.slug}`}
+                            onClick={() => setIsOpen(false)}
+                            className="block px-6 py-2 hover:bg-muted rounded-lg transition-colors text-sm"
+                          >
+                            {page.title}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+
+                    {groupedPages.programs.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="px-4 py-2 text-sm font-semibold text-muted-foreground">
+                          Program
+                        </div>
+                        {groupedPages.programs.map((page) => (
+                          <Link
+                            key={page.id}
+                            to={`/p/${page.slug}`}
+                            onClick={() => setIsOpen(false)}
+                            className="block px-6 py-2 hover:bg-muted rounded-lg transition-colors text-sm"
+                          >
+                            {page.title}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
                 {isLoggedIn ? (
                   <>
                     {isDashboard ? (

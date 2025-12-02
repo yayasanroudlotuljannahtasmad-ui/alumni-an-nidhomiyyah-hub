@@ -131,6 +131,39 @@ export type Database = {
         }
         Relationships: []
       }
+      pages: {
+        Row: {
+          category: Database["public"]["Enums"]["page_category"]
+          content: string
+          created_at: string
+          id: string
+          is_published: boolean
+          slug: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          category: Database["public"]["Enums"]["page_category"]
+          content: string
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          slug: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["page_category"]
+          content?: string
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          slug?: string
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           address: string | null
@@ -251,6 +284,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "alumni"
+      page_category: "about" | "services" | "programs"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -379,6 +413,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "alumni"],
+      page_category: ["about", "services", "programs"],
     },
   },
 } as const
