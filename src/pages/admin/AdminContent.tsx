@@ -24,9 +24,6 @@ interface Article {
   status: string;
   created_at: string;
   author_id: string;
-  profiles?: {
-    full_name: string | null;
-  };
 }
 
 export default function AdminContent() {
@@ -360,9 +357,6 @@ export default function AdminContent() {
                     )}
                     <div className="flex-1">
                       <h3 className="font-semibold text-lg">{article.title}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        oleh {article.profiles?.full_name || "Unknown"}
-                      </p>
                       <div className="flex gap-2 mt-2">
                         <Badge variant="outline">{article.category}</Badge>
                         <Badge variant={
