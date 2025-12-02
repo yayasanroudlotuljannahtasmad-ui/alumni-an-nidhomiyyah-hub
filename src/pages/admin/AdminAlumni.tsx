@@ -111,15 +111,21 @@ export default function AdminAlumni() {
     if (!deleteId) return;
 
     try {
-      const { error } = await supabase.auth.admin.deleteUser(deleteId);
+      const { data, error } = await supabase.functions.invoke('admin-delete-user', {
+        body: { user_id: deleteId }
+      });
 
       if (error) throw error;
 
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
       toast.success("Alumni berhasil dihapus");
       fetchAlumni();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting alumni:", error);
-      toast.error("Gagal menghapus alumni");
+      toast.error(error.message || "Gagal menghapus alumni");
     } finally {
       setDeleteId(null);
     }
