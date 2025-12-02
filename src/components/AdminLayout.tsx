@@ -45,13 +45,18 @@ export default function AdminLayout() {
         return;
       }
 
-      const { data: roleData } = await supabase
+      const { data: roles, error } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("user_id", session.user.id)
-        .single();
+        .eq("user_id", session.user.id);
 
-      if (roleData?.role !== "admin") {
+      if (error) {
+        throw error;
+      }
+
+      const hasAdminRole = roles?.some((roleRow) => roleRow.role === "admin");
+
+      if (!hasAdminRole) {
         toast.error("Akses ditolak. Anda bukan admin.");
         navigate("/dashboard");
         return;
