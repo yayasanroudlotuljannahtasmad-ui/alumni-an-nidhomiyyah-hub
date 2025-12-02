@@ -13,6 +13,7 @@ interface Article {
   content: string;
   image_url: string | null;
   category: string;
+  author_name: string | null;
   created_at: string;
 }
 
@@ -130,11 +131,14 @@ const NewsSection = () => {
                     {stripHtml(item.content).substring(0, 120)}...
                   </p>
                   
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground gap-2">
                     <div className="flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
                       <span>{new Date(item.created_at).toLocaleDateString("id-ID")}</span>
                     </div>
+                    {item.author_name && (
+                      <span className="text-xs">Oleh: {item.author_name}</span>
+                    )}
                   </div>
                   
                   <Link to={`/berita/${item.id}`} className="block">

@@ -16,6 +16,7 @@ interface Article {
   image_url: string | null;
   category: string;
   status: string;
+  author_name: string | null;
   created_at: string;
 }
 
@@ -143,11 +144,14 @@ const Berita = () => {
                         {stripHtml(item.content).substring(0, 150)}...
                       </p>
                       
-                      <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t gap-2">
                         <div className="flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
                           <span>{new Date(item.created_at).toLocaleDateString("id-ID")}</span>
                         </div>
+                        {item.author_name && (
+                          <span className="text-xs">Oleh: {item.author_name}</span>
+                        )}
                       </div>
                       
                       <Link to={`/berita/${item.id}`} className="block">

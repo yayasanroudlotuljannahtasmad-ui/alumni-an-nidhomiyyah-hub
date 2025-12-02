@@ -24,6 +24,7 @@ interface Article {
   status: string;
   created_at: string;
   author_id: string;
+  author_name: string | null;
 }
 
 export default function AdminContent() {
@@ -40,12 +41,33 @@ export default function AdminContent() {
     content: "",
     category: "berita",
     status: "published",
+    author_name: "",
     image: null as File | null,
   });
 
   useEffect(() => {
     fetchArticles();
+    loadCurrentUserProfile();
   }, []);
+
+  const loadCurrentUserProfile = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("id", user.id)
+          .single();
+        
+        if (profile?.full_name) {
+          setFormData(prev => ({ ...prev, author_name: profile.full_name }));
+        }
+      }
+    } catch (error) {
+      console.error("Error loading user profile:", error);
+    }
+  };
 
   const fetchArticles = async () => {
     setLoading(true);
@@ -117,6 +139,7 @@ export default function AdminContent() {
             content: formData.content,
             category: formData.category,
             status: formData.status,
+            author_name: formData.author_name,
             image_url: imageUrl,
           })
           .eq("id", editingArticle.id);
@@ -130,6 +153,7 @@ export default function AdminContent() {
           content: formData.content,
           category: formData.category,
           status: formData.status,
+          author_name: formData.author_name,
           image_url: imageUrl,
           author_id: user.id,
         });
@@ -140,11 +164,20 @@ export default function AdminContent() {
 
       setDialogOpen(false);
       setEditingArticle(null);
+      
+      // Reset form with current user's name
+      const { data: profileData } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", user.id)
+        .single();
+      
       setFormData({
         title: "",
         content: "",
         category: "berita",
         status: "published",
+        author_name: profileData?.full_name || "",
         image: null,
       });
       fetchArticles();
@@ -163,6 +196,7 @@ export default function AdminContent() {
       content: article.content,
       category: article.category,
       status: article.status,
+      author_name: article.author_name || "",
       image: null,
     });
     setDialogOpen(true);
@@ -215,15 +249,27 @@ export default function AdminContent() {
           <h1 className="text-3xl font-bold">Manajemen Konten</h1>
           <p className="text-muted-foreground">Kelola berita dan artikel</p>
         </div>
-        <Dialog open={dialogOpen} onOpenChange={(open) => {
+        <Dialog open={dialogOpen} onOpenChange={async (open) => {
           setDialogOpen(open);
           if (!open) {
             setEditingArticle(null);
+            const { data: { user } } = await supabase.auth.getUser();
+            let defaultAuthorName = "";
+            if (user) {
+              const { data: profile } = await supabase
+                .from("profiles")
+                .select("full_name")
+                .eq("id", user.id)
+                .single();
+              defaultAuthorName = profile?.full_name || "";
+            }
+            
             setFormData({
               title: "",
               content: "",
               category: "berita",
               status: "published",
+              author_name: defaultAuthorName,
               image: null,
             });
           }
@@ -246,6 +292,15 @@ export default function AdminContent() {
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   required
+                />
+              </div>
+              <div>
+                <Label htmlFor="author_name">Nama Penulis</Label>
+                <Input
+                  id="author_name"
+                  value={formData.author_name}
+                  onChange={(e) => setFormData({ ...formData, author_name: e.target.value })}
+                  placeholder="Nama penulis atau Redaksi"
                 />
               </div>
               <div>
