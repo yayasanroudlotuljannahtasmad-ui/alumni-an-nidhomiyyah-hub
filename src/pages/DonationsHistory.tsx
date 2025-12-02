@@ -18,6 +18,7 @@ interface Transaction {
   kategori: string;
   nominal: number;
   keterangan: string;
+  fund_type: string;
 }
 
 const ITEMS_PER_PAGE = 10;
@@ -31,7 +32,8 @@ const DonationsHistory = () => {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalContribution, setTotalContribution] = useState(0);
+  const [totalGeneral, setTotalGeneral] = useState(0);
+  const [totalHaul, setTotalHaul] = useState(0);
 
   useEffect(() => {
     checkAuthAndFetch();
@@ -67,10 +69,17 @@ const DonationsHistory = () => {
       setTransactions(data);
       setFilteredTransactions(data);
       
-      const total = data
-        .filter((t) => t.tipe === "Pemasukan")
+      // Calculate totals by fund type (only Pemasukan)
+      const generalTotal = data
+        .filter((t) => t.tipe === "Pemasukan" && (t.fund_type === 'general' || !t.fund_type))
         .reduce((sum, t) => sum + Number(t.nominal), 0);
-      setTotalContribution(total);
+      
+      const haulTotal = data
+        .filter((t) => t.tipe === "Pemasukan" && t.fund_type === 'haul')
+        .reduce((sum, t) => sum + Number(t.nominal), 0);
+      
+      setTotalGeneral(generalTotal);
+      setTotalHaul(haulTotal);
     }
   };
 
@@ -104,10 +113,18 @@ const DonationsHistory = () => {
     }).format(amount);
   };
 
+  const getFundBadge = (fundType: string) => {
+    if (fundType === 'haul') {
+      return <Badge className="bg-amber-500 text-white whitespace-nowrap">Dana Haul</Badge>;
+    }
+    return <Badge className="bg-green-600 text-white whitespace-nowrap">Kas Umum</Badge>;
+  };
+
   const totalPages = Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
   const currentTransactions = filteredTransactions.slice(startIndex, endIndex);
+  const totalContribution = totalGeneral + totalHaul;
 
   if (loading) {
     return (
@@ -126,15 +143,39 @@ const DonationsHistory = () => {
             <h1 className="text-2xl md:text-3xl font-bold text-primary">Riwayat Donasi Saya</h1>
           </div>
 
-          {/* Summary Card */}
-          <Card className="bg-gradient-to-br from-primary to-primary/80 text-white">
-            <CardHeader>
-              <CardTitle className="text-white">Total Kontribusi</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl md:text-4xl font-bold">{formatCurrency(totalContribution)}</p>
-            </CardContent>
-          </Card>
+          {/* Summary Cards */}
+          <div className="grid md:grid-cols-3 gap-4">
+            <Card className="bg-gradient-to-br from-primary to-primary/80 text-white">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-white text-sm">Total Kontribusi</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-2xl md:text-3xl font-bold">{formatCurrency(totalContribution)}</p>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-l-4 border-l-green-500">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <span>💰</span> Kas Umum
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-2xl font-bold text-green-600">{formatCurrency(totalGeneral)}</p>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-l-4 border-l-amber-500">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <span>🕌</span> Dana Haul
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-2xl font-bold text-amber-600">{formatCurrency(totalHaul)}</p>
+              </CardContent>
+            </Card>
+          </div>
 
           {/* Filters */}
           <Card>
@@ -213,6 +254,7 @@ const DonationsHistory = () => {
                         <TableRow>
                           <TableHead>Tanggal</TableHead>
                           <TableHead>Kategori</TableHead>
+                          <TableHead>Jenis Dana</TableHead>
                           <TableHead className="hidden md:table-cell">Keterangan</TableHead>
                           <TableHead className="text-right">Nominal</TableHead>
                         </TableRow>
@@ -231,6 +273,9 @@ const DonationsHistory = () => {
                               <Badge variant="secondary" className="whitespace-nowrap">
                                 {transaction.kategori}
                               </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {getFundBadge(transaction.fund_type || 'general')}
                             </TableCell>
                             <TableCell className="hidden md:table-cell">
                               {transaction.keterangan}
