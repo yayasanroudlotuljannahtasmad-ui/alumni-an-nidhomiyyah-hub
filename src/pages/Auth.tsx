@@ -41,13 +41,18 @@ const Auth = () => {
 
   const redirectUser = async (userId: string) => {
     try {
-      const { data: roles } = await supabase
+      const { data: roles, error } = await supabase
         .from('user_roles')
         .select('role')
-        .eq('user_id', userId)
-        .single();
+        .eq('user_id', userId);
 
-      if (roles?.role === 'admin') {
+      if (error) {
+        throw error;
+      }
+
+      const isAdmin = roles?.some((roleRow) => roleRow.role === 'admin');
+
+      if (isAdmin) {
         navigate('/admin');
       } else {
         navigate('/dashboard');
