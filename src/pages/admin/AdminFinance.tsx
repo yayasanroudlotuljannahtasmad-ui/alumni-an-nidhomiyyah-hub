@@ -636,7 +636,14 @@ export default function AdminFinance() {
                   <Label htmlFor="tipe">Tipe</Label>
                   <Select
                     value={formData.tipe}
-                    onValueChange={(value) => setFormData({ ...formData, tipe: value })}
+                    onValueChange={(value) => {
+                      // Reset alumni_id ketika tipe berubah ke Pengeluaran
+                      if (value === "Pengeluaran") {
+                        setFormData({ ...formData, tipe: value, alumni_id: "none" });
+                      } else {
+                        setFormData({ ...formData, tipe: value });
+                      }
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -668,23 +675,30 @@ export default function AdminFinance() {
                     value={formData.nominal}
                     onChange={(e) => setFormData({ ...formData, nominal: e.target.value })}
                     placeholder="0"
+                    className={cn(
+                      formData.tipe === "Pemasukan" && "text-green-600 font-semibold",
+                      formData.tipe === "Pengeluaran" && "text-red-600 font-semibold"
+                    )}
                     required
                   />
                 </div>
 
-                <div>
-                  <Label htmlFor="alumni_id">Pilih Alumni (Opsional)</Label>
-                  <AlumniCombobox
-                    alumniList={alumniList}
-                    value={formData.alumni_id === "none" ? "" : formData.alumni_id}
-                    onSelect={(alumniId) => {
-                      setFormData({ ...formData, alumni_id: alumniId || "none" });
-                    }}
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Kosongkan jika transaksi bersifat umum
-                  </p>
-                </div>
+                {/* Conditional: Field Alumni hanya muncul untuk Pemasukan */}
+                {formData.tipe === "Pemasukan" && (
+                  <div>
+                    <Label htmlFor="alumni_id">Pilih Alumni (Opsional)</Label>
+                    <AlumniCombobox
+                      alumniList={alumniList}
+                      value={formData.alumni_id === "none" ? "" : formData.alumni_id}
+                      onSelect={(alumniId) => {
+                        setFormData({ ...formData, alumni_id: alumniId || "none" });
+                      }}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Kosongkan jika transaksi bersifat umum
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <Label htmlFor="keterangan">Keterangan</Label>
