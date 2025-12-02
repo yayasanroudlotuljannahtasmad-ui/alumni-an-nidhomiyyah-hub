@@ -47,6 +47,7 @@ export type Database = {
       articles: {
         Row: {
           author_id: string
+          author_name: string | null
           category: string
           content: string
           created_at: string | null
@@ -58,6 +59,7 @@ export type Database = {
         }
         Insert: {
           author_id: string
+          author_name?: string | null
           category: string
           content: string
           created_at?: string | null
@@ -69,6 +71,7 @@ export type Database = {
         }
         Update: {
           author_id?: string
+          author_name?: string | null
           category?: string
           content?: string
           created_at?: string | null
