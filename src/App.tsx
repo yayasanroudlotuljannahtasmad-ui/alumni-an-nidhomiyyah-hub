@@ -1,0 +1,67 @@
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Index from "./pages/Index";
+import Berita from "./pages/Berita";
+import Galeri from "./pages/Galeri";
+import Kegiatan from "./pages/Kegiatan";
+import Auth from "./pages/Auth";
+import Dashboard from "./pages/Dashboard";
+import EditProfile from "./pages/EditProfile";
+import AlumniDirectory from "./pages/AlumniDirectory";
+import MyArticles from "./pages/MyArticles";
+import Profile from "./pages/Profile";
+import NotFound from "./pages/NotFound";
+import AdminLayout from "./components/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminAlumni from "./pages/admin/AdminAlumni";
+import AdminContent from "./pages/admin/AdminContent";
+import AdminGallery from "./pages/admin/AdminGallery";
+import AdminFinance from "./pages/admin/AdminFinance";
+import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
+import ArticleDetail from "./pages/ArticleDetail";
+import DonationsHistory from "./pages/DonationsHistory";
+
+const queryClient = new QueryClient();
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/berita" element={<Berita />} />
+          <Route path="/berita/:id" element={<ArticleDetail />} />
+          <Route path="/galeri" element={<Galeri />} />
+          <Route path="/kegiatan" element={<Kegiatan />} />
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard/edit-profile" element={<EditProfile />} />
+          <Route path="/dashboard/directory" element={<AlumniDirectory />} />
+          <Route path="/dashboard/my-articles" element={<MyArticles />} />
+          <Route path="/dashboard/donations" element={<DonationsHistory />} />
+          <Route path="/dashboard/profile" element={<Profile />} />
+          
+          {/* Admin Routes */}
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="alumni" element={<AdminAlumni />} />
+            <Route path="announcements" element={<AdminAnnouncements />} />
+            <Route path="content" element={<AdminContent />} />
+            <Route path="gallery" element={<AdminGallery />} />
+            <Route path="finance" element={<AdminFinance />} />
+          </Route>
+          
+          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </BrowserRouter>
+    </TooltipProvider>
+  </QueryClientProvider>
+);
+
+export default App;

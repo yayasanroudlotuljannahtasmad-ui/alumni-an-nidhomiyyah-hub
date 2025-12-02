@@ -1,0 +1,937 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Plus, Download, X, Check, ChevronsUpDown, Trash2, Users, Pencil } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import * as XLSX from 'xlsx';
+
+interface Transaction {
+  id: string;
+  tanggal_transaksi: string;
+  tipe: string;
+  kategori: string;
+  nominal: number;
+  keterangan: string;
+  alumni_id: string | null;
+  profiles?: {
+    full_name: string | null;
+  } | null;
+}
+
+interface AlumniOption {
+  id: string;
+  full_name: string | null;
+}
+
+// Alumni Combobox Component
+interface AlumniComboboxProps {
+  alumniList: AlumniOption[];
+  value: string;
+  onSelect: (alumniId: string, alumniName: string) => void;
+}
+
+function AlumniCombobox({ alumniList, value, onSelect }: AlumniComboboxProps) {
+  const [open, setOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const selectedAlumni = alumniList.find(a => a.id === value);
+
+  const filteredAlumni = alumniList.filter(alumni =>
+    alumni.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="w-full justify-between"
+        >
+          {selectedAlumni?.full_name || "Pilih alumni..."}
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-full p-0 bg-background z-[100]" align="start">
+        <Command>
+          <CommandInput 
+            placeholder="Cari nama alumni..." 
+            value={searchQuery}
+            onValueChange={setSearchQuery}
+          />
+          <CommandList>
+            <CommandEmpty>Tidak ditemukan.</CommandEmpty>
+            <CommandGroup>
+              {value && (
+                <CommandItem
+                  value=""
+                  onSelect={() => {
+                    onSelect("", "");
+                    setOpen(false);
+                  }}
+                >
+                  <Check className={cn("mr-2 h-4 w-4", !value && "opacity-0")} />
+                  Transaksi Umum (Kosongkan)
+                </CommandItem>
+              )}
+              {filteredAlumni.map((alumni) => (
+                <CommandItem
+                  key={alumni.id}
+                  value={alumni.full_name || ""}
+                  onSelect={() => {
+                    onSelect(alumni.id, alumni.full_name || "");
+                    setOpen(false);
+                  }}
+                >
+                  <Check
+                    className={cn(
+                      "mr-2 h-4 w-4",
+                      value === alumni.id ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                  {alumni.full_name || "Nama tidak tersedia"}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export default function AdminFinance() {
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [filteredTransactions, setFilteredTransactions] = useState<Transaction[]>([]);
+  const [alumniList, setAlumniList] = useState<AlumniOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+  const [alumniComboOpen, setAlumniComboOpen] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  
+  // Form state
+  const [formData, setFormData] = useState({
+    tanggal_transaksi: new Date().toISOString().split("T")[0],
+    tipe: "Pemasukan",
+    kategori: "",
+    nominal: "",
+    keterangan: "",
+    alumni_id: "none",
+  });
+
+  // Filter state
+  const [filters, setFilters] = useState({
+    startDate: "",
+    endDate: "",
+    alumniId: "all",
+    alumniSearch: "",
+  });
+
+  // Bulk insert state
+  interface BulkRow {
+    id: string;
+    alumni_id: string;
+    alumni_name: string;
+    nominal: string;
+    keterangan: string;
+  }
+
+  const [bulkFormData, setBulkFormData] = useState({
+    tanggal_transaksi: new Date().toISOString().split("T")[0],
+    tipe: "Pemasukan",
+    kategori: "",
+  });
+
+  const [bulkRows, setBulkRows] = useState<BulkRow[]>([
+    { id: crypto.randomUUID(), alumni_id: "", alumni_name: "", nominal: "", keterangan: "" }
+  ]);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  useEffect(() => {
+    applyFilters();
+  }, [transactions, filters]);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      // Fetch transactions with alumni names
+      const { data: transactionsData } = await supabase
+        .from("transactions")
+        .select(`
+          *,
+          profiles:alumni_id (
+            full_name
+          )
+        `)
+        .order("tanggal_transaksi", { ascending: false });
+
+      setTransactions(transactionsData || []);
+
+      // Fetch alumni list for dropdown
+      const { data: alumniData } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .eq("is_verified", true)
+        .order("full_name");
+
+      setAlumniList(alumniData || []);
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      toast.error("Gagal memuat data");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const applyFilters = () => {
+    let filtered = [...transactions];
+
+    // Filter by date range
+    if (filters.startDate) {
+      filtered = filtered.filter(t => t.tanggal_transaksi >= filters.startDate);
+    }
+    if (filters.endDate) {
+      filtered = filtered.filter(t => t.tanggal_transaksi <= filters.endDate);
+    }
+
+    // Filter by alumni
+    if (filters.alumniId && filters.alumniId !== "all") {
+      filtered = filtered.filter(t => t.alumni_id === filters.alumniId);
+    }
+
+    setFilteredTransactions(filtered);
+  };
+
+  const calculateBalance = () => {
+    let income = 0;
+    let expense = 0;
+
+    filteredTransactions.forEach((t) => {
+      if (t.tipe === "Pemasukan") {
+        income += Number(t.nominal);
+      } else {
+        expense += Number(t.nominal);
+      }
+    });
+
+    return { income, expense, balance: income - expense };
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    try {
+      if (editMode && editingTransaction) {
+        // Update existing transaction
+        const { error } = await supabase
+          .from("transactions")
+          .update({
+            tanggal_transaksi: formData.tanggal_transaksi,
+            tipe: formData.tipe,
+            kategori: formData.kategori,
+            nominal: parseFloat(formData.nominal),
+            keterangan: formData.keterangan,
+            alumni_id: formData.alumni_id === "none" ? null : formData.alumni_id,
+          })
+          .eq("id", editingTransaction.id);
+
+        if (error) throw error;
+        toast.success("Transaksi berhasil diperbarui");
+      } else {
+        // Create new transaction
+        const { error } = await supabase.from("transactions").insert({
+          tanggal_transaksi: formData.tanggal_transaksi,
+          tipe: formData.tipe,
+          kategori: formData.kategori,
+          nominal: parseFloat(formData.nominal),
+          keterangan: formData.keterangan,
+          alumni_id: formData.alumni_id === "none" ? null : formData.alumni_id,
+        });
+
+        if (error) throw error;
+        toast.success("Transaksi berhasil ditambahkan");
+      }
+
+      setDialogOpen(false);
+      resetForm();
+      fetchData();
+    } catch (error) {
+      console.error("Error saving transaction:", error);
+      toast.error("Gagal menyimpan transaksi");
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      tanggal_transaksi: new Date().toISOString().split("T")[0],
+      tipe: "Pemasukan",
+      kategori: "",
+      nominal: "",
+      keterangan: "",
+      alumni_id: "none",
+    });
+    setEditMode(false);
+    setEditingTransaction(null);
+  };
+
+  const handleEdit = (transaction: Transaction) => {
+    setEditMode(true);
+    setEditingTransaction(transaction);
+    setFormData({
+      tanggal_transaksi: transaction.tanggal_transaksi,
+      tipe: transaction.tipe,
+      kategori: transaction.kategori,
+      nominal: transaction.nominal.toString(),
+      keterangan: transaction.keterangan,
+      alumni_id: transaction.alumni_id || "none",
+    });
+    setDialogOpen(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Apakah Anda yakin ingin menghapus transaksi ini?")) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from("transactions").delete().eq("id", id);
+
+      if (error) throw error;
+
+      toast.success("Transaksi berhasil dihapus");
+      fetchData();
+    } catch (error) {
+      console.error("Error deleting transaction:", error);
+      toast.error("Gagal menghapus transaksi");
+    }
+  };
+
+  const exportToExcel = () => {
+    const exportData = filteredTransactions.map(t => ({
+      Tanggal: new Date(t.tanggal_transaksi).toLocaleDateString("id-ID"),
+      Tipe: t.tipe,
+      Kategori: t.kategori,
+      "Nama Alumni": t.profiles?.full_name || "Umum",
+      Keterangan: t.keterangan,
+      Pemasukan: t.tipe === "Pemasukan" ? t.nominal : 0,
+      Pengeluaran: t.tipe === "Pengeluaran" ? t.nominal : 0,
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Transaksi");
+    XLSX.writeFile(wb, `Laporan_Keuangan_${new Date().toISOString().split('T')[0]}.xlsx`);
+    toast.success("File Excel berhasil diunduh");
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      minimumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      startDate: "",
+      endDate: "",
+      alumniId: "all",
+      alumniSearch: "",
+    });
+  };
+
+  const addBulkRow = () => {
+    setBulkRows([...bulkRows, { 
+      id: crypto.randomUUID(), 
+      alumni_id: "", 
+      alumni_name: "", 
+      nominal: "", 
+      keterangan: "" 
+    }]);
+  };
+
+  const removeBulkRow = (id: string) => {
+    if (bulkRows.length > 1) {
+      setBulkRows(bulkRows.filter(row => row.id !== id));
+    }
+  };
+
+  const updateBulkRow = (id: string, field: keyof BulkRow, value: string) => {
+    setBulkRows(bulkRows.map(row => 
+      row.id === id ? { ...row, [field]: value } : row
+    ));
+  };
+
+  const handleBulkSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Validation
+    if (!bulkFormData.kategori.trim()) {
+      toast.error("Kategori harus diisi");
+      return;
+    }
+
+    const validRows = bulkRows.filter(row => row.alumni_id && row.nominal);
+    
+    if (validRows.length === 0) {
+      toast.error("Minimal 1 baris harus diisi lengkap");
+      return;
+    }
+
+    try {
+      const insertData = validRows.map(row => ({
+        tanggal_transaksi: bulkFormData.tanggal_transaksi,
+        tipe: bulkFormData.tipe,
+        kategori: bulkFormData.kategori,
+        nominal: parseFloat(row.nominal),
+        keterangan: row.keterangan || `${bulkFormData.kategori} - ${row.alumni_name}`,
+        alumni_id: row.alumni_id,
+      }));
+
+      const { error } = await supabase.from("transactions").insert(insertData);
+
+      if (error) throw error;
+
+      toast.success(`${validRows.length} transaksi berhasil ditambahkan`);
+      setBulkDialogOpen(false);
+      resetBulkForm();
+      fetchData();
+    } catch (error) {
+      console.error("Error creating bulk transactions:", error);
+      toast.error("Gagal menambahkan transaksi");
+    }
+  };
+
+  const resetBulkForm = () => {
+    setBulkFormData({
+      tanggal_transaksi: new Date().toISOString().split("T")[0],
+      tipe: "Pemasukan",
+      kategori: "",
+    });
+    setBulkRows([{ 
+      id: crypto.randomUUID(), 
+      alumni_id: "", 
+      alumni_name: "", 
+      nominal: "", 
+      keterangan: "" 
+    }]);
+  };
+
+  const { income, expense, balance } = calculateBalance();
+
+  if (loading) {
+    return (
+      <div className="p-6 space-y-4">
+        <Skeleton className="h-10 w-64" />
+        <div className="grid md:grid-cols-3 gap-4">
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+        </div>
+      </div>
+    );
+  }
+
+  const filteredAlumniList = alumniList.filter(alumni =>
+    alumni.full_name?.toLowerCase().includes(filters.alumniSearch.toLowerCase())
+  );
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">Manajemen Keuangan</h1>
+          <p className="text-muted-foreground">Kelola transaksi pemasukan dan pengeluaran</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={exportToExcel} disabled={filteredTransactions.length === 0}>
+            <Download className="h-4 w-4 mr-2" />
+            Download Excel
+          </Button>
+          <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Users className="h-4 w-4 mr-2" />
+                <span className="hidden sm:inline">Input Massal</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Input Transaksi Massal</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleBulkSubmit} className="space-y-6">
+                {/* Header fields - common for all */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Data Umum (Untuk Semua Transaksi)</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid md:grid-cols-3 gap-4">
+                      <div>
+                        <Label htmlFor="bulk-tanggal">Tanggal Transaksi</Label>
+                        <Input
+                          id="bulk-tanggal"
+                          type="date"
+                          value={bulkFormData.tanggal_transaksi}
+                          onChange={(e) => setBulkFormData({ ...bulkFormData, tanggal_transaksi: e.target.value })}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="bulk-tipe">Tipe</Label>
+                        <Select
+                          value={bulkFormData.tipe}
+                          onValueChange={(value) => setBulkFormData({ ...bulkFormData, tipe: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="bg-background z-50">
+                            <SelectItem value="Pemasukan">Pemasukan</SelectItem>
+                            <SelectItem value="Pengeluaran">Pengeluaran</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label htmlFor="bulk-kategori">Kategori</Label>
+                        <Input
+                          id="bulk-kategori"
+                          value={bulkFormData.kategori}
+                          onChange={(e) => setBulkFormData({ ...bulkFormData, kategori: e.target.value })}
+                          placeholder="Contoh: Iuran Haul 2025"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Individual rows */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-base">Daftar Alumni & Nominal</Label>
+                    <Button type="button" variant="outline" size="sm" onClick={addBulkRow}>
+                      <Plus className="h-4 w-4 mr-1" />
+                      Tambah Baris
+                    </Button>
+                  </div>
+
+                  <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                    {bulkRows.map((row, index) => (
+                      <Card key={row.id} className="p-4">
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                          <div className="md:col-span-1 flex items-center justify-center">
+                            <span className="text-sm font-medium text-muted-foreground">#{index + 1}</span>
+                          </div>
+                          
+                          <div className="md:col-span-5">
+                            <Label className="text-xs">Alumni</Label>
+                            <AlumniCombobox
+                              alumniList={alumniList}
+                              value={row.alumni_id}
+                              onSelect={(alumniId, alumniName) => {
+                                updateBulkRow(row.id, "alumni_id", alumniId);
+                                updateBulkRow(row.id, "alumni_name", alumniName);
+                              }}
+                            />
+                          </div>
+
+                          <div className="md:col-span-3">
+                            <Label className="text-xs">Nominal (Rp)</Label>
+                            <Input
+                              type="number"
+                              min="0"
+                              value={row.nominal}
+                              onChange={(e) => updateBulkRow(row.id, "nominal", e.target.value)}
+                              placeholder="0"
+                            />
+                          </div>
+
+                          <div className="md:col-span-2">
+                            <Label className="text-xs">Keterangan</Label>
+                            <Input
+                              value={row.keterangan}
+                              onChange={(e) => updateBulkRow(row.id, "keterangan", e.target.value)}
+                              placeholder="Opsional"
+                            />
+                          </div>
+
+                          <div className="md:col-span-1 flex items-end">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeBulkRow(row.id)}
+                              disabled={bulkRows.length === 1}
+                              className="text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex gap-2 pt-4 border-t">
+                  <Button type="button" variant="outline" onClick={() => setBulkDialogOpen(false)} className="flex-1">
+                    Batal
+                  </Button>
+                  <Button type="submit" className="flex-1">
+                    Simpan Semua ({bulkRows.filter(r => r.alumni_id && r.nominal).length} Transaksi)
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={dialogOpen} onOpenChange={(open) => {
+            setDialogOpen(open);
+            if (!open) {
+              resetForm();
+            }
+          }}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                Tambah Transaksi
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>{editMode ? "Edit Transaksi" : "Tambah Transaksi"}</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <Label htmlFor="tanggal_transaksi">Tanggal Transaksi</Label>
+                  <Input
+                    id="tanggal_transaksi"
+                    type="date"
+                    value={formData.tanggal_transaksi}
+                    onChange={(e) => setFormData({ ...formData, tanggal_transaksi: e.target.value })}
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="tipe">Tipe</Label>
+                  <Select
+                    value={formData.tipe}
+                    onValueChange={(value) => setFormData({ ...formData, tipe: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background z-50">
+                      <SelectItem value="Pemasukan">Pemasukan</SelectItem>
+                      <SelectItem value="Pengeluaran">Pengeluaran</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label htmlFor="kategori">Kategori</Label>
+                  <Input
+                    id="kategori"
+                    value={formData.kategori}
+                    onChange={(e) => setFormData({ ...formData, kategori: e.target.value })}
+                    placeholder="Contoh: Iuran Alumni, Operasional, Acara"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="nominal">Nominal (Rp)</Label>
+                  <Input
+                    id="nominal"
+                    type="number"
+                    min="0"
+                    value={formData.nominal}
+                    onChange={(e) => setFormData({ ...formData, nominal: e.target.value })}
+                    placeholder="0"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="alumni_id">Pilih Alumni (Opsional)</Label>
+                  <AlumniCombobox
+                    alumniList={alumniList}
+                    value={formData.alumni_id === "none" ? "" : formData.alumni_id}
+                    onSelect={(alumniId) => {
+                      setFormData({ ...formData, alumni_id: alumniId || "none" });
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Kosongkan jika transaksi bersifat umum
+                  </p>
+                </div>
+
+                <div>
+                  <Label htmlFor="keterangan">Keterangan</Label>
+                  <Textarea
+                    id="keterangan"
+                    value={formData.keterangan}
+                    onChange={(e) => setFormData({ ...formData, keterangan: e.target.value })}
+                    placeholder="Deskripsi detail transaksi"
+                    required
+                    rows={3}
+                  />
+                </div>
+
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" onClick={() => {
+                    setDialogOpen(false);
+                    resetForm();
+                  }} className="flex-1">
+                    Batal
+                  </Button>
+                  <Button type="submit" className="flex-1">
+                    {editMode ? "Simpan Perubahan" : "Simpan"}
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {/* Balance Cards */}
+      <div className="grid md:grid-cols-3 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm text-muted-foreground">Total Pemasukan</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold text-green-600">{formatCurrency(income)}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm text-muted-foreground">Total Pengeluaran</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold text-red-600">{formatCurrency(expense)}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm text-muted-foreground">Saldo Akhir</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className={`text-2xl font-bold ${balance >= 0 ? 'text-primary' : 'text-red-600'}`}>
+              {formatCurrency(balance)}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filters */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Filter Data</CardTitle>
+          {(filters.startDate || filters.endDate || (filters.alumniId && filters.alumniId !== "all")) && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
+              <X className="h-4 w-4 mr-1" />
+              Clear Filter
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div>
+              <Label htmlFor="startDate">Tanggal Mulai</Label>
+              <Input
+                id="startDate"
+                type="date"
+                value={filters.startDate}
+                onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="endDate">Tanggal Akhir</Label>
+              <Input
+                id="endDate"
+                type="date"
+                value={filters.endDate}
+                onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="alumniFilter">Filter Alumni</Label>
+              <Select
+                value={filters.alumniId || "all"}
+                onValueChange={(value) => setFilters({ ...filters, alumniId: value === "all" ? "" : value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Semua Transaksi" />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  <SelectItem value="all">Semua Transaksi</SelectItem>
+                  {alumniList.map((alumni) => (
+                    <SelectItem key={alumni.id} value={alumni.id}>
+                      {alumni.full_name || "Nama tidak tersedia"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Transactions Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Riwayat Transaksi ({filteredTransactions.length})</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {filteredTransactions.length === 0 ? (
+            <p className="text-center py-8 text-muted-foreground">
+              Tidak ada transaksi ditemukan
+            </p>
+          ) : (
+            <>
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tanggal</TableHead>
+                      <TableHead>Keterangan</TableHead>
+                      <TableHead>Nama Alumni</TableHead>
+                      <TableHead>Kategori</TableHead>
+                      <TableHead className="text-right">Pemasukan</TableHead>
+                      <TableHead className="text-right">Pengeluaran</TableHead>
+                      <TableHead className="text-right">Aksi</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredTransactions.map((transaction) => (
+                      <TableRow key={transaction.id}>
+                        <TableCell className="whitespace-nowrap">
+                          {new Date(transaction.tanggal_transaksi).toLocaleDateString("id-ID")}
+                        </TableCell>
+                        <TableCell className="max-w-xs">
+                          {transaction.keterangan}
+                        </TableCell>
+                        <TableCell>
+                          {transaction.profiles?.full_name || (
+                            <Badge variant="secondary">Umum</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{transaction.kategori}</Badge>
+                        </TableCell>
+                        <TableCell className="text-right font-semibold text-green-600">
+                          {transaction.tipe === "Pemasukan" ? formatCurrency(transaction.nominal) : "-"}
+                        </TableCell>
+                        <TableCell className="text-right font-semibold text-red-600">
+                          {transaction.tipe === "Pengeluaran" ? formatCurrency(transaction.nominal) : "-"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleEdit(transaction)}
+                              className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDelete(transaction.id)}
+                              className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile Card View */}
+              <div className="block md:hidden space-y-3">
+                {filteredTransactions.map((transaction) => (
+                  <Card key={transaction.id} className="border-l-4 relative" style={{
+                    borderLeftColor: transaction.tipe === "Pemasukan" ? "#16a34a" : "#dc2626"
+                  }}>
+                    <CardContent className="pt-4 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex-1">
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(transaction.tanggal_transaksi).toLocaleDateString("id-ID")}
+                          </p>
+                          <Badge variant="outline" className="mt-1">{transaction.kategori}</Badge>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleEdit(transaction)}
+                            className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleDelete(transaction.id)}
+                            className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="font-bold text-sm">
+                          {transaction.profiles?.full_name || (
+                            <span className="text-muted-foreground">Transaksi Umum</span>
+                          )}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {transaction.keterangan}
+                        </p>
+                      </div>
+                      <div className="pt-2 border-t">
+                        <p className={`text-lg font-bold ${
+                          transaction.tipe === "Pemasukan" ? "text-green-600" : "text-red-600"
+                        }`}>
+                          {transaction.tipe === "Pemasukan" ? "+" : "-"} {formatCurrency(transaction.nominal)}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
