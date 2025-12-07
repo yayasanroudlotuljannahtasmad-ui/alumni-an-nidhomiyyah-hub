@@ -46,6 +46,12 @@ const Dashboard = () => {
         .single();
 
       setProfile(profileData);
+
+      // Check if profile is incomplete - redirect to edit profile
+      if (profileData && (!profileData.full_name || !profileData.tahun_masuk)) {
+        navigate("/alumni/profile/edit", { state: { onboarding: true } });
+        return;
+      }
     } catch (error) {
       console.error('Error:', error);
     } finally {
