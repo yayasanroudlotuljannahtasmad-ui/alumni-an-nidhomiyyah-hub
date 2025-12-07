@@ -49,9 +49,12 @@ export default function AdminAlumni() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
+  const [showResetPasswordDialog, setShowResetPasswordDialog] = useState(false);
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
   const [viewingProfile, setViewingProfile] = useState<Profile | null>(null);
   const [creating, setCreating] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -228,18 +231,34 @@ export default function AdminAlumni() {
     }
   };
 
-  const handleResetPassword = async (email: string) => {
+  const handleResetPassword = async () => {
+    if (!editingProfile || !newPassword) return;
+
+    if (newPassword.length < 6) {
+      toast.error("Password minimal 6 karakter");
+      return;
+    }
+
+    setResettingPassword(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth`,
+      const { data, error } = await supabase.functions.invoke('admin-reset-password', {
+        body: { user_id: editingProfile.id, new_password: newPassword }
       });
 
       if (error) throw error;
 
-      toast.success("Email reset password telah dikirim");
-    } catch (error) {
-      console.error("Error sending reset password:", error);
-      toast.error("Gagal mengirim email reset password");
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
+      toast.success("Password berhasil diubah. Silakan informasikan ke alumni.");
+      setShowResetPasswordDialog(false);
+      setNewPassword("");
+    } catch (error: any) {
+      console.error("Error resetting password:", error);
+      toast.error(error.message || "Gagal mereset password");
+    } finally {
+      setResettingPassword(false);
     }
   };
 
@@ -584,12 +603,10 @@ export default function AdminAlumni() {
             <Button
               variant="outline"
               onClick={() => {
-                if (editingProfile?.email) {
-                  handleResetPassword(editingProfile.email);
-                }
+                setNewPassword("");
+                setShowResetPasswordDialog(true);
               }}
               className="w-full sm:w-auto"
-              disabled={!editingProfile?.email}
             >
               <Key className="h-4 w-4 mr-2" />
               Reset Password
@@ -729,6 +746,42 @@ export default function AdminAlumni() {
                 Hapus
               </Button>
             </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reset Password Dialog */}
+      <Dialog open={showResetPasswordDialog} onOpenChange={setShowResetPasswordDialog}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Reset Password Manual</DialogTitle>
+            <DialogDescription>
+              Masukkan password baru untuk {editingProfile?.full_name || editingProfile?.email || "pengguna ini"}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="new_password">Password Baru</Label>
+              <Input
+                id="new_password"
+                type="password"
+                placeholder="Minimal 6 karakter"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={6}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowResetPasswordDialog(false)}>
+              Batal
+            </Button>
+            <Button 
+              onClick={handleResetPassword} 
+              disabled={resettingPassword || newPassword.length < 6}
+            >
+              {resettingPassword ? "Menyimpan..." : "Simpan Password"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
