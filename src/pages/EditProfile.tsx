@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,18 +8,21 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Camera, Loader2 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Camera, Loader2, Info } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
 
 const EditProfile = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [userId, setUserId] = useState<string>("");
+  const [isOnboarding, setIsOnboarding] = useState(false);
   const [profile, setProfile] = useState({
     full_name: "",
     tahun_masuk: "",
@@ -31,8 +34,12 @@ const EditProfile = () => {
   });
 
   useEffect(() => {
+    // Check if redirected from onboarding
+    if (location.state?.onboarding) {
+      setIsOnboarding(true);
+    }
     checkAuth();
-  }, []);
+  }, [location.state]);
 
   const checkAuth = async () => {
     try {
@@ -160,6 +167,15 @@ const EditProfile = () => {
               Kembali
             </Button>
           </div>
+
+          {isOnboarding && (
+            <Alert className="border-blue-500 bg-blue-50 dark:bg-blue-950/20">
+              <Info className="h-4 w-4 text-blue-600" />
+              <AlertDescription className="text-blue-800 dark:text-blue-200">
+                <strong>Selamat Datang!</strong> Mohon lengkapi <strong>Nama Lengkap</strong>, <strong>Tahun Masuk</strong>, dan <strong>No HP</strong> agar Admin dapat memverifikasi keanggotaan Anda.
+              </AlertDescription>
+            </Alert>
+          )}
 
           <Card>
             <CardHeader>

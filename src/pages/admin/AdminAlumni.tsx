@@ -80,8 +80,31 @@ export default function AdminAlumni() {
         .select("*")
         .eq("is_verified", true);
 
-      setPendingAlumni(pending || []);
-      setVerifiedAlumni(verified || []);
+      // Collect all user IDs to fetch emails
+      const allProfiles = [...(pending || []), ...(verified || [])];
+      const userIds = allProfiles.map(p => p.id);
+      
+      // Fetch emails via edge function
+      let emailMap: Record<string, string> = {};
+      if (userIds.length > 0) {
+        try {
+          const { data: emailData } = await supabase.functions.invoke('admin-get-users-emails', {
+            body: { user_ids: userIds }
+          });
+          if (emailData?.emails) {
+            emailMap = emailData.emails;
+          }
+        } catch (e) {
+          console.error("Error fetching emails:", e);
+        }
+      }
+
+      // Merge emails into profiles
+      const pendingWithEmails = (pending || []).map(p => ({ ...p, email: emailMap[p.id] }));
+      const verifiedWithEmails = (verified || []).map(p => ({ ...p, email: emailMap[p.id] }));
+
+      setPendingAlumni(pendingWithEmails);
+      setVerifiedAlumni(verifiedWithEmails);
     } catch (error) {
       console.error("Error fetching alumni:", error);
       toast.error("Gagal memuat data alumni");
@@ -220,10 +243,10 @@ export default function AdminAlumni() {
     }
   };
 
-  const openEditDialog = async (profile: Profile) => {
+  const openEditDialog = (profile: Profile) => {
     setEditingProfile(profile);
     setFormData({
-      email: "",
+      email: profile.email || "",
       password: "",
       full_name: profile.full_name || "",
       tahun_masuk: profile.tahun_masuk?.toString() || "",
@@ -232,63 +255,51 @@ export default function AdminAlumni() {
       job: profile.job || "",
       address: profile.address || "",
     });
-    
-    // Fetch user email from auth
-    try {
-      const { data, error } = await supabase.auth.admin.getUserById(profile.id);
-      if (!error && data.user) {
-        setEditingProfile({ ...profile, email: data.user.email });
-      }
-    } catch (error) {
-      console.error("Error fetching user email:", error);
-    }
-    
     setShowEditDialog(true);
   };
 
-  const openDetailDialog = async (profile: Profile) => {
-    // Fetch user email from auth
-    try {
-      const { data, error } = await supabase.auth.admin.getUserById(profile.id);
-      if (!error && data.user) {
-        setViewingProfile({ ...profile, email: data.user.email });
-      } else {
-        setViewingProfile(profile);
-      }
-    } catch (error) {
-      console.error("Error fetching user details:", error);
-      setViewingProfile(profile);
-    }
-    
+  const openDetailDialog = (profile: Profile) => {
+    setViewingProfile(profile);
     setShowDetailDialog(true);
   };
 
-  const AlumniCard = ({ profile, showActions = true }: { profile: Profile; showActions?: boolean }) => (
-    <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => openDetailDialog(profile)}>
-      <CardContent className="p-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex-1">
-            <h3 className="font-semibold text-lg">
-              {profile.full_name || "Belum diisi"}
-            </h3>
-            <div className="flex flex-wrap gap-2 mt-2">
-              {(profile.tahun_masuk || profile.tahun_keluar) && (
-                <Badge variant="outline" className="text-xs">
-                  {profile.tahun_masuk && profile.tahun_keluar 
-                    ? `${profile.tahun_masuk} - ${profile.tahun_keluar}`
-                    : profile.tahun_masuk 
-                    ? `Masuk: ${profile.tahun_masuk}`
-                    : `Keluar: ${profile.tahun_keluar}`}
-                </Badge>
-              )}
-              {profile.job && (
-                <span className="text-sm text-muted-foreground">{profile.job}</span>
+  const AlumniCard = ({ profile, showActions = true }: { profile: Profile; showActions?: boolean }) => {
+    const isProfileIncomplete = !profile.full_name;
+    const displayName = profile.full_name || profile.email || "Email tidak tersedia";
+    
+    return (
+      <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => openDetailDialog(profile)}>
+        <CardContent className="p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-semibold text-lg">
+                  {displayName}
+                </h3>
+                {isProfileIncomplete && (
+                  <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400 text-xs">
+                    Data Belum Lengkap
+                  </Badge>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {(profile.tahun_masuk || profile.tahun_keluar) && (
+                  <Badge variant="outline" className="text-xs">
+                    {profile.tahun_masuk && profile.tahun_keluar 
+                      ? `${profile.tahun_masuk} - ${profile.tahun_keluar}`
+                      : profile.tahun_masuk 
+                      ? `Masuk: ${profile.tahun_masuk}`
+                      : `Keluar: ${profile.tahun_keluar}`}
+                  </Badge>
+                )}
+                {profile.job && (
+                  <span className="text-sm text-muted-foreground">{profile.job}</span>
+                )}
+              </div>
+              {profile.phone && (
+                <p className="text-xs text-muted-foreground mt-1">{profile.phone}</p>
               )}
             </div>
-            {profile.phone && (
-              <p className="text-xs text-muted-foreground mt-1">{profile.phone}</p>
-            )}
-          </div>
           {showActions && (
             <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
               {!profile.is_verified && (
@@ -316,11 +327,12 @@ export default function AdminAlumni() {
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
 
   if (loading) {
     return (
