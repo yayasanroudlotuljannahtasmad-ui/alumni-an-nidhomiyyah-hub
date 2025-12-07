@@ -29,6 +29,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ShieldAlert } from "lucide-react";
 
 interface Profile {
   id: string;
@@ -41,6 +50,7 @@ interface Profile {
   address: string | null;
   avatar_url: string | null;
   email?: string;
+  isAdmin?: boolean;
 }
 
 export default function AdminAlumni() {
@@ -71,8 +81,10 @@ export default function AdminAlumni() {
     phone: "",
     job: "",
     address: "",
+    role: "alumni" as "alumni" | "admin",
   });
   const [originalEmail, setOriginalEmail] = useState("");
+  const [originalRole, setOriginalRole] = useState<"alumni" | "admin">("alumni");
 
   useEffect(() => {
     fetchAlumni();
@@ -91,7 +103,7 @@ export default function AdminAlumni() {
         .select("id, full_name, tahun_masuk, tahun_keluar, job, is_verified, phone, address, avatar_url")
         .eq("is_verified", true);
 
-      // Collect all user IDs to fetch emails
+      // Collect all user IDs to fetch emails and roles
       const allProfiles = [...(pending || []), ...(verified || [])];
       const userIds = allProfiles.map(p => p.id);
       
@@ -110,9 +122,34 @@ export default function AdminAlumni() {
         }
       }
 
-      // Merge emails into profiles
-      const pendingWithEmails = (pending || []).map(p => ({ ...p, email: emailMap[p.id] }));
-      const verifiedWithEmails = (verified || []).map(p => ({ ...p, email: emailMap[p.id] }));
+      // Fetch admin roles
+      let adminUserIds: Set<string> = new Set();
+      if (userIds.length > 0) {
+        try {
+          const { data: rolesData } = await supabase
+            .from("user_roles")
+            .select("user_id")
+            .eq("role", "admin");
+          
+          if (rolesData) {
+            rolesData.forEach(r => adminUserIds.add(r.user_id));
+          }
+        } catch (e) {
+          console.error("Error fetching roles:", e);
+        }
+      }
+
+      // Merge emails and admin status into profiles
+      const pendingWithEmails = (pending || []).map(p => ({ 
+        ...p, 
+        email: emailMap[p.id],
+        isAdmin: adminUserIds.has(p.id)
+      }));
+      const verifiedWithEmails = (verified || []).map(p => ({ 
+        ...p, 
+        email: emailMap[p.id],
+        isAdmin: adminUserIds.has(p.id)
+      }));
 
       setPendingAlumni(pendingWithEmails);
       setVerifiedAlumni(verifiedWithEmails);
@@ -201,6 +238,7 @@ export default function AdminAlumni() {
         phone: "",
         job: "",
         address: "",
+        role: "alumni",
       });
       fetchAlumni();
     } catch (error) {
@@ -245,6 +283,7 @@ export default function AdminAlumni() {
       }
 
       const emailChanged = formData.email !== originalEmail && formData.email.trim() !== "";
+      const roleChanged = formData.role !== originalRole;
       
       const profileData = {
         full_name: formData.full_name,
@@ -256,12 +295,13 @@ export default function AdminAlumni() {
         avatar_url: avatarUrl,
       };
 
-      // Use edge function if email changed, otherwise update profile directly
-      if (emailChanged) {
+      // Use edge function if email or role changed
+      if (emailChanged || roleChanged) {
         const { data, error } = await supabase.functions.invoke('admin-update-user', {
           body: { 
             user_id: editingProfile.id, 
-            new_email: formData.email,
+            new_email: emailChanged ? formData.email : undefined,
+            new_role: roleChanged ? formData.role : undefined,
             profile_data: profileData
           }
         });
@@ -269,7 +309,7 @@ export default function AdminAlumni() {
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
       } else {
-        // Just update profile without email change
+        // Just update profile without email/role change
         const { error } = await supabase
           .from("profiles")
           .update(profileData)
@@ -342,6 +382,8 @@ export default function AdminAlumni() {
   const openEditDialog = (profile: Profile) => {
     setEditingProfile(profile);
     setOriginalEmail(profile.email || "");
+    const currentRole = profile.isAdmin ? "admin" : "alumni";
+    setOriginalRole(currentRole);
     setAvatarPreview(null);
     setAvatarFile(null);
     setFormData({
@@ -353,6 +395,7 @@ export default function AdminAlumni() {
       phone: profile.phone || "",
       job: profile.job || "",
       address: profile.address || "",
+      role: currentRole,
     });
     setShowEditDialog(true);
   };
@@ -375,6 +418,11 @@ export default function AdminAlumni() {
                 <h3 className="font-semibold text-lg">
                   {displayName}
                 </h3>
+                {profile.isAdmin && (
+                  <Badge className="bg-primary text-primary-foreground text-xs">
+                    Admin
+                  </Badge>
+                )}
                 {isProfileIncomplete && (
                   <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400 text-xs">
                     Data Belum Lengkap
@@ -729,6 +777,31 @@ export default function AdminAlumni() {
                 value={formData.address}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
               />
+            </div>
+
+            {/* Role Selector */}
+            <div className="space-y-2">
+              <Label htmlFor="edit_role">Hak Akses / Role</Label>
+              <Select
+                value={formData.role}
+                onValueChange={(value: "alumni" | "admin") => setFormData({ ...formData, role: value })}
+              >
+                <SelectTrigger id="edit_role">
+                  <SelectValue placeholder="Pilih role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="alumni">Alumni</SelectItem>
+                  <SelectItem value="admin">Administrator</SelectItem>
+                </SelectContent>
+              </Select>
+              {formData.role === "admin" && (
+                <Alert variant="destructive" className="mt-2">
+                  <ShieldAlert className="h-4 w-4" />
+                  <AlertDescription className="text-xs">
+                    Hati-hati! Administrator memiliki akses penuh ke sistem keuangan dan data user.
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
           </div>
           <DialogFooter className="flex-col sm:flex-row gap-2">
