@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Trash2, Plus, Pencil, Key, Eye, Mail, Phone, Briefcase, MapPin, Calendar } from "lucide-react";
+import { CheckCircle, Trash2, Plus, Pencil, Key, Eye, Mail, Phone, Briefcase, MapPin, Calendar, Camera, User, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -28,6 +28,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface Profile {
   id: string;
@@ -38,6 +39,7 @@ interface Profile {
   is_verified: boolean | null;
   phone: string | null;
   address: string | null;
+  avatar_url: string | null;
   email?: string;
 }
 
@@ -53,8 +55,13 @@ export default function AdminAlumni() {
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
   const [viewingProfile, setViewingProfile] = useState<Profile | null>(null);
   const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [resettingPassword, setResettingPassword] = useState(false);
   const [newPassword, setNewPassword] = useState("");
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -65,6 +72,7 @@ export default function AdminAlumni() {
     job: "",
     address: "",
   });
+  const [originalEmail, setOriginalEmail] = useState("");
 
   useEffect(() => {
     fetchAlumni();
@@ -75,12 +83,12 @@ export default function AdminAlumni() {
     try {
       const { data: pending } = await supabase
         .from("profiles")
-        .select("*")
+        .select("id, full_name, tahun_masuk, tahun_keluar, job, is_verified, phone, address, avatar_url")
         .eq("is_verified", false);
 
       const { data: verified } = await supabase
         .from("profiles")
-        .select("*")
+        .select("id, full_name, tahun_masuk, tahun_keluar, job, is_verified, phone, address, avatar_url")
         .eq("is_verified", true);
 
       // Collect all user IDs to fetch emails
@@ -206,28 +214,97 @@ export default function AdminAlumni() {
   const handleEditAlumni = async () => {
     if (!editingProfile) return;
 
+    setSaving(true);
     try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          full_name: formData.full_name,
-          tahun_masuk: formData.tahun_masuk ? parseInt(formData.tahun_masuk) : null,
-          tahun_keluar: formData.tahun_keluar ? parseInt(formData.tahun_keluar) : null,
-          phone: formData.phone,
-          job: formData.job,
-          address: formData.address,
-        })
-        .eq("id", editingProfile.id);
+      let avatarUrl = editingProfile.avatar_url;
 
-      if (error) throw error;
+      // Upload avatar if there's a new file
+      if (avatarFile) {
+        setUploadingAvatar(true);
+        const fileExt = avatarFile.name.split('.').pop();
+        const fileName = `${editingProfile.id}-${Date.now()}.${fileExt}`;
+        
+        const { error: uploadError } = await supabase.storage
+          .from('avatars')
+          .upload(fileName, avatarFile, { upsert: true });
+
+        if (uploadError) {
+          console.error("Upload error:", uploadError);
+          toast.error("Gagal mengupload foto");
+          setUploadingAvatar(false);
+          setSaving(false);
+          return;
+        }
+
+        const { data: urlData } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(fileName);
+
+        avatarUrl = urlData.publicUrl;
+        setUploadingAvatar(false);
+      }
+
+      const emailChanged = formData.email !== originalEmail && formData.email.trim() !== "";
+      
+      const profileData = {
+        full_name: formData.full_name,
+        tahun_masuk: formData.tahun_masuk ? parseInt(formData.tahun_masuk) : null,
+        tahun_keluar: formData.tahun_keluar ? parseInt(formData.tahun_keluar) : null,
+        phone: formData.phone,
+        job: formData.job,
+        address: formData.address,
+        avatar_url: avatarUrl,
+      };
+
+      // Use edge function if email changed, otherwise update profile directly
+      if (emailChanged) {
+        const { data, error } = await supabase.functions.invoke('admin-update-user', {
+          body: { 
+            user_id: editingProfile.id, 
+            new_email: formData.email,
+            profile_data: profileData
+          }
+        });
+
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+      } else {
+        // Just update profile without email change
+        const { error } = await supabase
+          .from("profiles")
+          .update(profileData)
+          .eq("id", editingProfile.id);
+
+        if (error) throw error;
+      }
 
       toast.success("Data alumni berhasil diperbarui");
       setShowEditDialog(false);
       setEditingProfile(null);
+      setAvatarFile(null);
+      setAvatarPreview(null);
       fetchAlumni();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error updating alumni:", error);
-      toast.error("Gagal memperbarui data alumni");
+      toast.error(error.message || "Gagal memperbarui data alumni");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error("Ukuran file maksimal 2MB");
+        return;
+      }
+      setAvatarFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -264,6 +341,9 @@ export default function AdminAlumni() {
 
   const openEditDialog = (profile: Profile) => {
     setEditingProfile(profile);
+    setOriginalEmail(profile.email || "");
+    setAvatarPreview(null);
+    setAvatarFile(null);
     setFormData({
       email: profile.email || "",
       password: "",
@@ -542,6 +622,58 @@ export default function AdminAlumni() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
+            {/* Avatar Upload Section */}
+            <div className="flex flex-col items-center gap-3">
+              <input
+                type="file"
+                ref={fileInputRef}
+                className="hidden"
+                accept="image/*"
+                onChange={handleAvatarChange}
+              />
+              <div className="relative">
+                <Avatar className="h-24 w-24 border-2 border-border">
+                  <AvatarImage 
+                    src={avatarPreview || editingProfile?.avatar_url || undefined} 
+                    alt="Avatar" 
+                  />
+                  <AvatarFallback className="text-2xl bg-primary/10 text-primary">
+                    {editingProfile?.full_name?.charAt(0)?.toUpperCase() || <User className="h-10 w-10" />}
+                  </AvatarFallback>
+                </Avatar>
+                {uploadingAvatar && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-background/80 rounded-full">
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  </div>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingAvatar}
+              >
+                <Camera className="h-4 w-4 mr-2" />
+                Ubah Foto
+              </Button>
+            </div>
+
+            {/* Email Field */}
+            <div className="space-y-2">
+              <Label htmlFor="edit_email">Email</Label>
+              <Input
+                id="edit_email"
+                type="email"
+                placeholder="alumni@example.com"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              />
+              <p className="text-xs text-muted-foreground">
+                ⚠️ Ubah email hanya jika alumni kehilangan akses ke email lama.
+              </p>
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="edit_full_name">Nama Lengkap</Label>
               <Input
@@ -615,8 +747,8 @@ export default function AdminAlumni() {
               <Button variant="outline" onClick={() => setShowEditDialog(false)} className="flex-1 sm:flex-initial">
                 Batal
               </Button>
-              <Button onClick={handleEditAlumni} className="flex-1 sm:flex-initial">
-                Simpan
+              <Button onClick={handleEditAlumni} disabled={saving} className="flex-1 sm:flex-initial">
+                {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Menyimpan...</> : "Simpan"}
               </Button>
             </div>
           </DialogFooter>
