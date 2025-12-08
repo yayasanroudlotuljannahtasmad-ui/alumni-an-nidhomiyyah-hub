@@ -67,13 +67,13 @@ export default function AdminGallery() {
     const filePath = `${fileName}`;
 
     const { error: uploadError } = await supabase.storage
-      .from("gallery-images")
+      .from("gallery")
       .upload(filePath, file);
 
     if (uploadError) throw uploadError;
 
     const { data: { publicUrl } } = supabase.storage
-      .from("gallery-images")
+      .from("gallery")
       .getPublicUrl(filePath);
 
     return publicUrl;
@@ -117,7 +117,7 @@ export default function AdminGallery() {
     try {
       const fileName = deleteItem.image_url.split("/").pop();
       if (fileName) {
-        await supabase.storage.from("gallery-images").remove([fileName]);
+        await supabase.storage.from("gallery").remove([fileName]);
       }
 
       const { error } = await supabase.from("gallery").delete().eq("id", deleteItem.id);
