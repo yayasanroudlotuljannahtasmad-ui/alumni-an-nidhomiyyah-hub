@@ -9,7 +9,8 @@ import {
   Wallet, 
   LogOut,
   Megaphone,
-  FileText
+  FileText,
+  ClipboardList
 } from "lucide-react";
 import {
   Sidebar,
@@ -113,6 +114,11 @@ export default function AdminLayout() {
       title: "Keuangan",
       icon: Wallet,
       url: "/admin/finance",
+    },
+    {
+      title: "Log Aktivitas",
+      icon: ClipboardList,
+      url: "/admin/logs",
     },
   ];
 

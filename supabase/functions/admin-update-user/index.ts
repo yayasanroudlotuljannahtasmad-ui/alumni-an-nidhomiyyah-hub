@@ -78,6 +78,16 @@ serve(async (req) => {
     // Create admin client for privileged operations
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
+    // Get target user info for audit log
+    const { data: targetProfile } = await supabaseAdmin
+      .from('profiles')
+      .select('full_name')
+      .eq('id', user_id)
+      .single();
+
+    const targetName = targetProfile?.full_name || 'Unknown';
+    const auditDetails: string[] = [];
+
     // Update email if provided and different
     if (new_email) {
       console.log(`Updating email for user ${user_id} to ${new_email}`);
@@ -98,6 +108,7 @@ serve(async (req) => {
         );
       }
 
+      auditDetails.push(`Email diubah ke ${new_email}`);
       console.log(`Email updated successfully for user ${user_id}`);
     }
 
@@ -135,6 +146,7 @@ serve(async (req) => {
             { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
+        auditDetails.push('Role diubah menjadi Admin');
         console.log(`Admin role added for user ${user_id}`);
       } else if (new_role === 'alumni' && hasAdminRole) {
         // Remove admin role (user keeps alumni role)
@@ -151,6 +163,7 @@ serve(async (req) => {
             { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
+        auditDetails.push('Role Admin dicabut');
         console.log(`Admin role removed for user ${user_id}`);
       }
     }
@@ -172,7 +185,41 @@ serve(async (req) => {
         );
       }
 
+      // Add profile changes to audit details
+      const profileChanges = Object.keys(profile_data).map(key => {
+        const labels: Record<string, string> = {
+          full_name: 'Nama',
+          phone: 'Telepon',
+          address: 'Alamat',
+          job: 'Pekerjaan',
+          tahun_masuk: 'Tahun Masuk',
+          tahun_keluar: 'Tahun Keluar',
+          is_verified: 'Status Verifikasi',
+        };
+        return labels[key] || key;
+      });
+      if (profileChanges.length > 0) {
+        auditDetails.push(`Data diubah: ${profileChanges.join(', ')}`);
+      }
+
       console.log(`Profile updated successfully for user ${user_id}`);
+    }
+
+    // Log audit entry if any changes were made
+    if (auditDetails.length > 0) {
+      const { error: auditError } = await supabaseAdmin
+        .from('audit_logs')
+        .insert({
+          admin_id: requestingUser.id,
+          action_type: 'UPDATE',
+          target_module: 'Alumni',
+          details: `Memperbarui data alumni "${targetName}": ${auditDetails.join('; ')}`
+        });
+
+      if (auditError) {
+        console.error('Error creating audit log:', auditError);
+        // Don't fail the request if audit log fails
+      }
     }
 
     return new Response(

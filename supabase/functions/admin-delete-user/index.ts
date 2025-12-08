@@ -81,8 +81,8 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Get the user_id from the request body
-    const { user_id } = await req.json()
+    // Get the user_id and user info from the request body
+    const { user_id, user_email, user_name } = await req.json()
 
     if (!user_id) {
       console.error('No user_id provided')
@@ -112,6 +112,21 @@ Deno.serve(async (req) => {
     }
 
     console.log(`User ${user_id} successfully deleted by admin ${user.id}`)
+
+    // Create audit log entry
+    const { error: auditError } = await supabaseAdmin
+      .from('audit_logs')
+      .insert({
+        admin_id: user.id,
+        action_type: 'DELETE',
+        target_module: 'Alumni',
+        details: `Menghapus alumni "${user_name || 'Unknown'}" dengan email: ${user_email || 'tidak diketahui'}`
+      })
+
+    if (auditError) {
+      console.error('Error creating audit log:', auditError)
+      // Don't fail the request if audit log fails
+    }
 
     return new Response(
       JSON.stringify({ 
