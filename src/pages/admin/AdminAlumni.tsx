@@ -59,7 +59,7 @@ export default function AdminAlumni() {
   const [pendingAlumni, setPendingAlumni] = useState<Profile[]>([]);
   const [verifiedAlumni, setVerifiedAlumni] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string; email: string } | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
@@ -333,11 +333,15 @@ export default function AdminAlumni() {
   };
 
   const handleDelete = async () => {
-    if (!deleteId) return;
+    if (!deleteTarget) return;
 
     try {
       const { data, error } = await supabase.functions.invoke('admin-delete-user', {
-        body: { user_id: deleteId }
+        body: { 
+          user_id: deleteTarget.id,
+          user_name: deleteTarget.name,
+          user_email: deleteTarget.email
+        }
       });
 
       if (error) throw error;
@@ -352,7 +356,7 @@ export default function AdminAlumni() {
       console.error("Error deleting alumni:", error);
       toast.error(error.message || "Gagal menghapus alumni");
     } finally {
-      setDeleteId(null);
+      setDeleteTarget(null);
     }
   };
 
@@ -703,7 +707,11 @@ export default function AdminAlumni() {
               <Button
                 size="sm"
                 variant="destructive"
-                onClick={() => setDeleteId(profile.id)}
+                onClick={() => setDeleteTarget({ 
+                  id: profile.id, 
+                  name: profile.full_name || 'Unknown',
+                  email: profile.email || ''
+                })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -822,12 +830,12 @@ export default function AdminAlumni() {
         </TabsContent>
       </Tabs>
 
-      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+      <AlertDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus Alumni?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tindakan ini tidak dapat dibatalkan. Data alumni akan dihapus permanen.
+              Tindakan ini tidak dapat dibatalkan. Data alumni "{deleteTarget?.name}" akan dihapus permanen.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

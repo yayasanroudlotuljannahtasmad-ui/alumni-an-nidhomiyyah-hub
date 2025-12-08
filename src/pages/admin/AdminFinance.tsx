@@ -256,7 +256,12 @@ export default function AdminFinance() {
     e.preventDefault();
 
     try {
+      const fundLabel = formData.fund_type === 'general' ? 'Kas Umum' : 'Dana Haul';
+      
       if (editMode && editingTransaction) {
+        const oldNominal = editingTransaction.nominal;
+        const newNominal = parseFloat(formData.nominal);
+        
         // Update existing transaction
         const { error } = await supabase
           .from("transactions")
@@ -264,7 +269,7 @@ export default function AdminFinance() {
             tanggal_transaksi: formData.tanggal_transaksi,
             tipe: formData.tipe,
             kategori: formData.kategori,
-            nominal: parseFloat(formData.nominal),
+            nominal: newNominal,
             keterangan: formData.keterangan,
             alumni_id: formData.alumni_id === "none" ? null : formData.alumni_id,
             fund_type: formData.fund_type,
@@ -272,6 +277,26 @@ export default function AdminFinance() {
           .eq("id", editingTransaction.id);
 
         if (error) throw error;
+
+        // Log audit entry
+        const changes: string[] = [];
+        if (oldNominal !== newNominal) {
+          changes.push(`nominal dari ${formatCurrency(oldNominal)} ke ${formatCurrency(newNominal)}`);
+        }
+        if (editingTransaction.kategori !== formData.kategori) {
+          changes.push(`kategori ke "${formData.kategori}"`);
+        }
+        if (editingTransaction.tipe !== formData.tipe) {
+          changes.push(`tipe ke "${formData.tipe}"`);
+        }
+        
+        await supabase.from("audit_logs").insert({
+          admin_id: (await supabase.auth.getUser()).data.user?.id,
+          action_type: 'UPDATE',
+          target_module: 'Keuangan',
+          details: `Mengubah transaksi ${fundLabel}: ${changes.length > 0 ? changes.join(', ') : formData.keterangan}`
+        });
+
         toast.success("Transaksi berhasil diperbarui");
       } else {
         // Create new transaction
@@ -286,6 +311,15 @@ export default function AdminFinance() {
         });
 
         if (error) throw error;
+
+        // Log audit entry
+        await supabase.from("audit_logs").insert({
+          admin_id: (await supabase.auth.getUser()).data.user?.id,
+          action_type: 'CREATE',
+          target_module: 'Keuangan',
+          details: `Menambah transaksi ${fundLabel}: ${formData.tipe} - ${formData.kategori} - ${formatCurrency(parseFloat(formData.nominal))}`
+        });
+
         toast.success("Transaksi berhasil ditambahkan");
       }
 
@@ -327,15 +361,25 @@ export default function AdminFinance() {
     setDialogOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, transaction: Transaction) => {
     if (!confirm("Apakah Anda yakin ingin menghapus transaksi ini?")) {
       return;
     }
 
     try {
+      const fundLabel = transaction.fund_type === 'general' ? 'Kas Umum' : 'Dana Haul';
+      
       const { error } = await supabase.from("transactions").delete().eq("id", id);
 
       if (error) throw error;
+
+      // Log audit entry
+      await supabase.from("audit_logs").insert({
+        admin_id: (await supabase.auth.getUser()).data.user?.id,
+        action_type: 'DELETE',
+        target_module: 'Keuangan',
+        details: `Menghapus transaksi ${fundLabel}: ${transaction.tipe} - ${transaction.kategori} - ${formatCurrency(transaction.nominal)}`
+      });
 
       toast.success("Transaksi berhasil dihapus");
       fetchData();
@@ -978,7 +1022,7 @@ export default function AdminFinance() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              onClick={() => handleDelete(transaction.id)}
+                              onClick={() => handleDelete(transaction.id, transaction)}
                               className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
                             >
                               <Trash2 className="h-4 w-4" />
@@ -1033,7 +1077,7 @@ export default function AdminFinance() {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => handleDelete(transaction.id)}
+                          onClick={() => handleDelete(transaction.id, transaction)}
                           className="text-red-600"
                         >
                           <Trash2 className="h-4 w-4 mr-1" />

@@ -22,6 +22,7 @@ import AdminGallery from "./pages/admin/AdminGallery";
 import AdminFinance from "./pages/admin/AdminFinance";
 import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
 import AdminPages from "./pages/admin/AdminPages";
+import AdminLogs from "./pages/admin/AdminLogs";
 import ArticleDetail from "./pages/ArticleDetail";
 import DonationsHistory from "./pages/DonationsHistory";
 import Page from "./pages/Page";
@@ -58,6 +59,7 @@ const App = () => (
             <Route path="pages" element={<AdminPages />} />
             <Route path="gallery" element={<AdminGallery />} />
             <Route path="finance" element={<AdminFinance />} />
+            <Route path="logs" element={<AdminLogs />} />
           </Route>
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

@@ -83,6 +83,41 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_logs: {
+        Row: {
+          action_type: Database["public"]["Enums"]["audit_action_type"]
+          admin_id: string
+          created_at: string
+          details: string
+          id: string
+          target_module: string
+        }
+        Insert: {
+          action_type: Database["public"]["Enums"]["audit_action_type"]
+          admin_id: string
+          created_at?: string
+          details: string
+          id?: string
+          target_module: string
+        }
+        Update: {
+          action_type?: Database["public"]["Enums"]["audit_action_type"]
+          admin_id?: string
+          created_at?: string
+          details?: string
+          id?: string
+          target_module?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_admin_id_fkey"
+            columns: ["admin_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       financial_records: {
         Row: {
           amount: number
@@ -293,6 +328,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "alumni"
+      audit_action_type: "CREATE" | "UPDATE" | "DELETE" | "LOGIN"
       page_category: "about" | "services" | "programs"
     }
     CompositeTypes: {
@@ -422,6 +458,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "alumni"],
+      audit_action_type: ["CREATE", "UPDATE", "DELETE", "LOGIN"],
       page_category: ["about", "services", "programs"],
     },
   },
