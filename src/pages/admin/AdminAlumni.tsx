@@ -1,10 +1,10 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Trash2, Plus, Pencil, Key, Eye, Mail, Phone, Briefcase, MapPin, Calendar, Camera, User, Loader2 } from "lucide-react";
+import { CheckCircle, Trash2, Plus, Pencil, Key, Eye, Mail, Phone, Briefcase, MapPin, Calendar, Camera, User, Loader2, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -53,6 +53,8 @@ interface Profile {
   isAdmin?: boolean;
 }
 
+const ITEMS_PER_PAGE = 10;
+
 export default function AdminAlumni() {
   const [pendingAlumni, setPendingAlumni] = useState<Profile[]>([]);
   const [verifiedAlumni, setVerifiedAlumni] = useState<Profile[]>([]);
@@ -72,6 +74,18 @@ export default function AdminAlumni() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Search and pagination state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [verifiedPage, setVerifiedPage] = useState(1);
+  const [pendingPage, setPendingPage] = useState(1);
+  const [verifiedTotal, setVerifiedTotal] = useState(0);
+  const [pendingTotal, setPendingTotal] = useState(0);
+  const [loadingVerified, setLoadingVerified] = useState(false);
+  const [loadingPending, setLoadingPending] = useState(false);
+  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -86,30 +100,88 @@ export default function AdminAlumni() {
   const [originalEmail, setOriginalEmail] = useState("");
   const [originalRole, setOriginalRole] = useState<"alumni" | "admin">("alumni");
 
+  // Debounce search input
   useEffect(() => {
-    fetchAlumni();
-  }, []);
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+    debounceRef.current = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+      setVerifiedPage(1);
+      setPendingPage(1);
+    }, 500);
 
-  const fetchAlumni = async () => {
-    setLoading(true);
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
+    };
+  }, [searchQuery]);
+
+  // Fetch data when search or page changes
+  useEffect(() => {
+    fetchPendingAlumni();
+  }, [debouncedSearch, pendingPage]);
+
+  useEffect(() => {
+    fetchVerifiedAlumni();
+  }, [debouncedSearch, verifiedPage]);
+
+  const buildSearchQuery = (query: any, search: string) => {
+    if (!search.trim()) return query;
+    
+    // Check if search is a number (for year search)
+    const isNumber = !isNaN(Number(search));
+    
+    if (isNumber) {
+      return query.or(`full_name.ilike.%${search}%,address.ilike.%${search}%,tahun_masuk.eq.${search},tahun_keluar.eq.${search}`);
+    } else {
+      return query.or(`full_name.ilike.%${search}%,address.ilike.%${search}%`);
+    }
+  };
+
+  const fetchPendingAlumni = async () => {
+    setLoadingPending(true);
     try {
-      const { data: pending } = await supabase
+      // First get total count
+      let countQuery = supabase
         .from("profiles")
-        .select("id, full_name, tahun_masuk, tahun_keluar, job, is_verified, phone, address, avatar_url")
+        .select("id", { count: "exact", head: true })
         .eq("is_verified", false);
+      
+      if (debouncedSearch.trim()) {
+        countQuery = buildSearchQuery(countQuery, debouncedSearch);
+      }
+      
+      const { count } = await countQuery;
+      setPendingTotal(count || 0);
 
-      const { data: verified } = await supabase
+      // Then fetch paginated data
+      const from = (pendingPage - 1) * ITEMS_PER_PAGE;
+      const to = from + ITEMS_PER_PAGE - 1;
+
+      let dataQuery = supabase
         .from("profiles")
         .select("id, full_name, tahun_masuk, tahun_keluar, job, is_verified, phone, address, avatar_url")
-        .eq("is_verified", true);
-
-      // Collect all user IDs to fetch emails and roles
-      const allProfiles = [...(pending || []), ...(verified || [])];
-      const userIds = allProfiles.map(p => p.id);
+        .eq("is_verified", false)
+        .order("full_name", { ascending: true })
+        .range(from, to);
       
-      // Fetch emails via edge function
+      if (debouncedSearch.trim()) {
+        dataQuery = buildSearchQuery(dataQuery, debouncedSearch);
+      }
+
+      const { data: pending } = await dataQuery;
+
+      // Fetch emails and roles for these profiles
+      const profiles = pending || [];
+      const userIds = profiles.map(p => p.id);
+      
       let emailMap: Record<string, string> = {};
+      let adminUserIds: Set<string> = new Set();
+
       if (userIds.length > 0) {
+        // Fetch emails
         try {
           const { data: emailData } = await supabase.functions.invoke('admin-get-users-emails', {
             body: { user_ids: userIds }
@@ -120,16 +192,14 @@ export default function AdminAlumni() {
         } catch (e) {
           console.error("Error fetching emails:", e);
         }
-      }
 
-      // Fetch admin roles
-      let adminUserIds: Set<string> = new Set();
-      if (userIds.length > 0) {
+        // Fetch admin roles
         try {
           const { data: rolesData } = await supabase
             .from("user_roles")
             .select("user_id")
-            .eq("role", "admin");
+            .eq("role", "admin")
+            .in("user_id", userIds);
           
           if (rolesData) {
             rolesData.forEach(r => adminUserIds.add(r.user_id));
@@ -139,26 +209,110 @@ export default function AdminAlumni() {
         }
       }
 
-      // Merge emails and admin status into profiles
-      const pendingWithEmails = (pending || []).map(p => ({ 
-        ...p, 
-        email: emailMap[p.id],
-        isAdmin: adminUserIds.has(p.id)
-      }));
-      const verifiedWithEmails = (verified || []).map(p => ({ 
+      const pendingWithEmails = profiles.map(p => ({ 
         ...p, 
         email: emailMap[p.id],
         isAdmin: adminUserIds.has(p.id)
       }));
 
       setPendingAlumni(pendingWithEmails);
-      setVerifiedAlumni(verifiedWithEmails);
     } catch (error) {
-      console.error("Error fetching alumni:", error);
-      toast.error("Gagal memuat data alumni");
+      console.error("Error fetching pending alumni:", error);
+      toast.error("Gagal memuat data alumni pending");
     } finally {
+      setLoadingPending(false);
       setLoading(false);
     }
+  };
+
+  const fetchVerifiedAlumni = async () => {
+    setLoadingVerified(true);
+    try {
+      // First get total count
+      let countQuery = supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("is_verified", true);
+      
+      if (debouncedSearch.trim()) {
+        countQuery = buildSearchQuery(countQuery, debouncedSearch);
+      }
+      
+      const { count } = await countQuery;
+      setVerifiedTotal(count || 0);
+
+      // Then fetch paginated data
+      const from = (verifiedPage - 1) * ITEMS_PER_PAGE;
+      const to = from + ITEMS_PER_PAGE - 1;
+
+      let dataQuery = supabase
+        .from("profiles")
+        .select("id, full_name, tahun_masuk, tahun_keluar, job, is_verified, phone, address, avatar_url")
+        .eq("is_verified", true)
+        .order("full_name", { ascending: true })
+        .range(from, to);
+      
+      if (debouncedSearch.trim()) {
+        dataQuery = buildSearchQuery(dataQuery, debouncedSearch);
+      }
+
+      const { data: verified } = await dataQuery;
+
+      // Fetch emails and roles for these profiles
+      const profiles = verified || [];
+      const userIds = profiles.map(p => p.id);
+      
+      let emailMap: Record<string, string> = {};
+      let adminUserIds: Set<string> = new Set();
+
+      if (userIds.length > 0) {
+        // Fetch emails
+        try {
+          const { data: emailData } = await supabase.functions.invoke('admin-get-users-emails', {
+            body: { user_ids: userIds }
+          });
+          if (emailData?.emails) {
+            emailMap = emailData.emails;
+          }
+        } catch (e) {
+          console.error("Error fetching emails:", e);
+        }
+
+        // Fetch admin roles
+        try {
+          const { data: rolesData } = await supabase
+            .from("user_roles")
+            .select("user_id")
+            .eq("role", "admin")
+            .in("user_id", userIds);
+          
+          if (rolesData) {
+            rolesData.forEach(r => adminUserIds.add(r.user_id));
+          }
+        } catch (e) {
+          console.error("Error fetching roles:", e);
+        }
+      }
+
+      const verifiedWithEmails = profiles.map(p => ({ 
+        ...p, 
+        email: emailMap[p.id],
+        isAdmin: adminUserIds.has(p.id)
+      }));
+
+      setVerifiedAlumni(verifiedWithEmails);
+    } catch (error) {
+      console.error("Error fetching verified alumni:", error);
+      toast.error("Gagal memuat data alumni terverifikasi");
+    } finally {
+      setLoadingVerified(false);
+      setLoading(false);
+    }
+  };
+
+  const refreshData = () => {
+    fetchPendingAlumni();
+    fetchVerifiedAlumni();
   };
 
   const handleVerify = async (id: string) => {
@@ -171,7 +325,7 @@ export default function AdminAlumni() {
       if (error) throw error;
 
       toast.success("Alumni berhasil diverifikasi");
-      fetchAlumni();
+      refreshData();
     } catch (error) {
       console.error("Error verifying alumni:", error);
       toast.error("Gagal memverifikasi alumni");
@@ -193,7 +347,7 @@ export default function AdminAlumni() {
       }
 
       toast.success("Alumni berhasil dihapus");
-      fetchAlumni();
+      refreshData();
     } catch (error: any) {
       console.error("Error deleting alumni:", error);
       toast.error(error.message || "Gagal menghapus alumni");
@@ -240,7 +394,7 @@ export default function AdminAlumni() {
         address: "",
         role: "alumni",
       });
-      fetchAlumni();
+      refreshData();
     } catch (error) {
       console.error("Error creating alumni:", error);
       toast.error("Gagal membuat alumni");
@@ -323,7 +477,7 @@ export default function AdminAlumni() {
       setEditingProfile(null);
       setAvatarFile(null);
       setAvatarPreview(null);
-      fetchAlumni();
+      refreshData();
     } catch (error: any) {
       console.error("Error updating alumni:", error);
       toast.error(error.message || "Gagal memperbarui data alumni");
@@ -405,6 +559,86 @@ export default function AdminAlumni() {
     setShowDetailDialog(true);
   };
 
+  // Pagination helpers
+  const verifiedTotalPages = Math.ceil(verifiedTotal / ITEMS_PER_PAGE);
+  const pendingTotalPages = Math.ceil(pendingTotal / ITEMS_PER_PAGE);
+
+  const PaginationControls = ({ 
+    currentPage, 
+    totalPages, 
+    totalItems, 
+    onPageChange,
+    loading 
+  }: { 
+    currentPage: number; 
+    totalPages: number; 
+    totalItems: number; 
+    onPageChange: (page: number) => void;
+    loading: boolean;
+  }) => {
+    if (totalItems === 0) return null;
+
+    const from = (currentPage - 1) * ITEMS_PER_PAGE + 1;
+    const to = Math.min(currentPage * ITEMS_PER_PAGE, totalItems);
+
+    return (
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t">
+        <p className="text-sm text-muted-foreground">
+          Menampilkan {from}-{to} dari {totalItems} alumni
+        </p>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onPageChange(currentPage - 1)}
+            disabled={currentPage === 1 || loading}
+          >
+            <ChevronLeft className="h-4 w-4 mr-1" />
+            Sebelumnya
+          </Button>
+          <div className="flex items-center gap-1">
+            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+              let pageNum: number;
+              if (totalPages <= 5) {
+                pageNum = i + 1;
+              } else if (currentPage <= 3) {
+                pageNum = i + 1;
+              } else if (currentPage >= totalPages - 2) {
+                pageNum = totalPages - 4 + i;
+              } else {
+                pageNum = currentPage - 2 + i;
+              }
+
+              if (pageNum < 1 || pageNum > totalPages) return null;
+
+              return (
+                <Button
+                  key={pageNum}
+                  variant={currentPage === pageNum ? "default" : "outline"}
+                  size="sm"
+                  className="w-8 h-8 p-0"
+                  onClick={() => onPageChange(pageNum)}
+                  disabled={loading}
+                >
+                  {pageNum}
+                </Button>
+              );
+            })}
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onPageChange(currentPage + 1)}
+            disabled={currentPage === totalPages || loading}
+          >
+            Selanjutnya
+            <ChevronRight className="h-4 w-4 ml-1" />
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
   const AlumniCard = ({ profile, showActions = true }: { profile: Profile; showActions?: boolean }) => {
     const isProfileIncomplete = !profile.full_name;
     const displayName = profile.full_name || profile.email || "Email tidak tersedia";
@@ -481,7 +715,7 @@ export default function AdminAlumni() {
     );
   };
 
-  if (loading) {
+  if (loading && pendingAlumni.length === 0 && verifiedAlumni.length === 0) {
     return (
       <div className="p-6 space-y-4">
         <Skeleton className="h-10 w-64" />
@@ -508,41 +742,82 @@ export default function AdminAlumni() {
         </Button>
       </div>
 
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Cari nama, tahun masuk/keluar, atau alamat..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-10"
+        />
+      </div>
+
       <Tabs defaultValue="pending" className="w-full">
         <TabsList className="grid w-full max-w-md grid-cols-2">
           <TabsTrigger value="pending">
-            Verifikasi Baru ({pendingAlumni.length})
+            Verifikasi Baru ({pendingTotal})
           </TabsTrigger>
           <TabsTrigger value="verified">
-            Data Alumni ({verifiedAlumni.length})
+            Data Alumni ({verifiedTotal})
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="pending" className="space-y-4 mt-6">
-          {pendingAlumni.length === 0 ? (
+          {loadingPending ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-24" />
+              ))}
+            </div>
+          ) : pendingAlumni.length === 0 ? (
             <Card>
               <CardContent className="p-8 text-center text-muted-foreground">
-                Tidak ada alumni yang menunggu verifikasi
+                {debouncedSearch ? "Tidak ada alumni yang cocok dengan pencarian" : "Tidak ada alumni yang menunggu verifikasi"}
               </CardContent>
             </Card>
           ) : (
-            pendingAlumni.map((profile) => (
-              <AlumniCard key={profile.id} profile={profile} />
-            ))
+            <>
+              {pendingAlumni.map((profile) => (
+                <AlumniCard key={profile.id} profile={profile} />
+              ))}
+              <PaginationControls
+                currentPage={pendingPage}
+                totalPages={pendingTotalPages}
+                totalItems={pendingTotal}
+                onPageChange={setPendingPage}
+                loading={loadingPending}
+              />
+            </>
           )}
         </TabsContent>
 
         <TabsContent value="verified" className="space-y-4 mt-6">
-          {verifiedAlumni.length === 0 ? (
+          {loadingVerified ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-24" />
+              ))}
+            </div>
+          ) : verifiedAlumni.length === 0 ? (
             <Card>
               <CardContent className="p-8 text-center text-muted-foreground">
-                Belum ada alumni yang terverifikasi
+                {debouncedSearch ? "Tidak ada alumni yang cocok dengan pencarian" : "Belum ada alumni yang terverifikasi"}
               </CardContent>
             </Card>
           ) : (
-            verifiedAlumni.map((profile) => (
-              <AlumniCard key={profile.id} profile={profile} showActions={true} />
-            ))
+            <>
+              {verifiedAlumni.map((profile) => (
+                <AlumniCard key={profile.id} profile={profile} showActions={true} />
+              ))}
+              <PaginationControls
+                currentPage={verifiedPage}
+                totalPages={verifiedTotalPages}
+                totalItems={verifiedTotal}
+                onPageChange={setVerifiedPage}
+                loading={loadingVerified}
+              />
+            </>
           )}
         </TabsContent>
       </Tabs>
@@ -922,46 +1197,30 @@ export default function AdminAlumni() {
               </div>
             </div>
           )}
-          <DialogFooter className="flex-col sm:flex-row gap-2">
-            <div className="flex gap-2 w-full">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setShowDetailDialog(false);
-                  if (viewingProfile) {
-                    openEditDialog(viewingProfile);
-                  }
-                }}
-                className="flex-1"
-              >
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDetailDialog(false)}>
+              Tutup
+            </Button>
+            {viewingProfile && (
+              <Button onClick={() => {
+                setShowDetailDialog(false);
+                openEditDialog(viewingProfile);
+              }}>
                 <Pencil className="h-4 w-4 mr-2" />
                 Edit
               </Button>
-              <Button
-                variant="destructive"
-                onClick={() => {
-                  if (viewingProfile) {
-                    setDeleteId(viewingProfile.id);
-                    setShowDetailDialog(false);
-                  }
-                }}
-                className="flex-1"
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Hapus
-              </Button>
-            </div>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Reset Password Dialog */}
       <Dialog open={showResetPasswordDialog} onOpenChange={setShowResetPasswordDialog}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Reset Password Manual</DialogTitle>
+            <DialogTitle>Reset Password Alumni</DialogTitle>
             <DialogDescription>
-              Masukkan password baru untuk {editingProfile?.full_name || editingProfile?.email || "pengguna ini"}
+              Masukkan password baru untuk {editingProfile?.full_name || editingProfile?.email}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -973,7 +1232,6 @@ export default function AdminAlumni() {
                 placeholder="Minimal 6 karakter"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                minLength={6}
               />
             </div>
           </div>
@@ -981,10 +1239,7 @@ export default function AdminAlumni() {
             <Button variant="outline" onClick={() => setShowResetPasswordDialog(false)}>
               Batal
             </Button>
-            <Button 
-              onClick={handleResetPassword} 
-              disabled={resettingPassword || newPassword.length < 6}
-            >
+            <Button onClick={handleResetPassword} disabled={resettingPassword}>
               {resettingPassword ? "Menyimpan..." : "Simpan Password"}
             </Button>
           </DialogFooter>
