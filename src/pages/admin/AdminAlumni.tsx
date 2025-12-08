@@ -399,9 +399,11 @@ export default function AdminAlumni() {
         role: "alumni",
       });
       refreshData();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error creating alumni:", error);
-      toast.error("Gagal membuat alumni");
+      // Extract specific error message from edge function response
+      const errorMessage = error?.message || error?.context?.body?.error || "Gagal membuat alumni";
+      toast.error(errorMessage);
     } finally {
       setCreating(false);
     }
