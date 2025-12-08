@@ -36,6 +36,16 @@ Deno.serve(async (req) => {
 
     if (authError) {
       console.error('Auth error:', authError)
+      // Return specific error message for duplicate email
+      if (authError.code === 'email_exists') {
+        return new Response(
+          JSON.stringify({ error: 'Email sudah terdaftar. Gunakan email lain.' }),
+          {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            status: 400,
+          }
+        )
+      }
       throw authError
     }
 
