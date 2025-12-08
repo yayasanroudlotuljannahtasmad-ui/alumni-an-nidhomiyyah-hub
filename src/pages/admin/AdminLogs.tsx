@@ -5,9 +5,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, User } from "lucide-react";
 import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
+
+interface AdminProfile {
+  full_name: string | null;
+}
 
 interface AuditLog {
   id: string;
@@ -16,9 +20,7 @@ interface AuditLog {
   action_type: "CREATE" | "UPDATE" | "DELETE" | "LOGIN";
   target_module: string;
   details: string;
-  profiles?: {
-    full_name: string | null;
-  } | null;
+  admin: AdminProfile | null;
 }
 
 interface AdminOption {
@@ -42,28 +44,32 @@ export default function AdminLogs() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch logs with admin profile info
+      // Fetch logs with admin profile info using proper join syntax
       const { data: logsData, error: logsError } = await supabase
         .from("audit_logs")
         .select(`
-          *,
-          profiles:admin_id (
-            full_name
-          )
+          id,
+          created_at,
+          admin_id,
+          action_type,
+          target_module,
+          details,
+          admin:profiles!audit_logs_admin_id_fkey(full_name)
         `)
         .order("created_at", { ascending: false })
         .limit(500);
 
       if (logsError) throw logsError;
-      setLogs(logsData || []);
+      setLogs((logsData as AuditLog[]) || []);
 
       // Extract unique admins for filter
       const uniqueAdmins = new Map<string, AdminOption>();
       logsData?.forEach(log => {
         if (log.admin_id && !uniqueAdmins.has(log.admin_id)) {
+          const adminData = log.admin as AdminProfile | null;
           uniqueAdmins.set(log.admin_id, {
             id: log.admin_id,
-            full_name: log.profiles?.full_name || null
+            full_name: adminData?.full_name || null
           });
         }
       });
@@ -73,6 +79,13 @@ export default function AdminLogs() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const getAdminName = (log: AuditLog): string => {
+    if (log.admin?.full_name) {
+      return log.admin.full_name;
+    }
+    return "Unknown Admin";
   };
 
   const getActionBadge = (actionType: string) => {
@@ -177,8 +190,8 @@ export default function AdminLogs() {
         </CardContent>
       </Card>
 
-      {/* Logs Table */}
-      <Card>
+      {/* Desktop: Logs Table */}
+      <Card className="hidden md:block">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
@@ -205,7 +218,7 @@ export default function AdminLogs() {
                         {format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: idLocale })}
                       </TableCell>
                       <TableCell className="font-medium">
-                        {log.profiles?.full_name || "Admin"}
+                        {getAdminName(log)}
                       </TableCell>
                       <TableCell>
                         {getActionBadge(log.action_type)}
@@ -224,6 +237,45 @@ export default function AdminLogs() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Mobile: Log Cards */}
+      <div className="md:hidden space-y-3">
+        {filteredLogs.length === 0 ? (
+          <Card>
+            <CardContent className="py-8 text-center text-muted-foreground">
+              Belum ada log aktivitas
+            </CardContent>
+          </Card>
+        ) : (
+          filteredLogs.map(log => (
+            <Card key={log.id} className="overflow-hidden">
+              <div className="p-4 space-y-3">
+                {/* Header: Action Badge + Time */}
+                <div className="flex items-center justify-between">
+                  {getActionBadge(log.action_type)}
+                  <span className="text-xs text-muted-foreground">
+                    {format(new Date(log.created_at), "dd/MM HH:mm", { locale: idLocale })}
+                  </span>
+                </div>
+                
+                {/* Body: Admin Name + Module */}
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <User className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-semibold text-sm">{getAdminName(log)}</span>
+                  </div>
+                  <div>{getModuleBadge(log.target_module)}</div>
+                </div>
+                
+                {/* Footer: Details */}
+                <p className="text-sm text-muted-foreground line-clamp-2">
+                  {log.details}
+                </p>
+              </div>
+            </Card>
+          ))
+        )}
+      </div>
 
       <p className="text-sm text-muted-foreground text-center">
         Menampilkan {filteredLogs.length} dari {logs.length} log terbaru
