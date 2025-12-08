@@ -223,6 +223,7 @@ export type Database = {
           nominal: number
           tanggal_transaksi: string
           tipe: string
+          updated_at: string | null
         }
         Insert: {
           alumni_id?: string | null
@@ -234,6 +235,7 @@ export type Database = {
           nominal: number
           tanggal_transaksi: string
           tipe: string
+          updated_at?: string | null
         }
         Update: {
           alumni_id?: string | null
@@ -245,6 +247,7 @@ export type Database = {
           nominal?: number
           tanggal_transaksi?: string
           tipe?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
