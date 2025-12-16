@@ -3,6 +3,7 @@ import Hero from "@/components/Hero";
 import NewsSection from "@/components/NewsSection";
 import AnnouncementsList from "@/components/AnnouncementsList";
 import GalleryCarousel from "@/components/GalleryCarousel";
+import VideoSection from "@/components/VideoSection";
 import Footer from "@/components/Footer";
 
 const Index = () => {
@@ -22,6 +23,8 @@ const Index = () => {
         <NewsSection />
         
         <GalleryCarousel />
+        
+        <VideoSection />
       </main>
       <Footer />
     </div>

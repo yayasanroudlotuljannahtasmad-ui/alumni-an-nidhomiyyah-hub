@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, CheckCircle, Newspaper, Wallet } from "lucide-react";
+import { Users, CheckCircle, Newspaper, Wallet, Coins } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigate } from "react-router-dom";
 
@@ -11,7 +11,8 @@ export default function AdminDashboard() {
     pendingAlumni: 0,
     totalAlumni: 0,
     totalArticles: 0,
-    balance: 0,
+    balanceGeneral: 0,
+    balanceHaul: 0,
   });
   const [loading, setLoading] = useState(true);
 
@@ -38,18 +39,30 @@ export default function AdminDashboard() {
         .from("articles")
         .select("*", { count: "exact", head: true });
 
-      // Calculate balance
+      // Calculate balance from transactions table with fund_type
       const { data: transactions } = await supabase
-        .from("financial_records")
-        .select("type, amount");
+        .from("transactions")
+        .select("tipe, nominal, fund_type");
 
-      let balance = 0;
+      let balanceGeneral = 0;
+      let balanceHaul = 0;
+      
       if (transactions) {
         transactions.forEach((t) => {
-          if (t.type === "income") {
-            balance += Number(t.amount);
+          const amount = Number(t.nominal);
+          if (t.fund_type === "haul") {
+            if (t.tipe === "Pemasukan") {
+              balanceHaul += amount;
+            } else {
+              balanceHaul -= amount;
+            }
           } else {
-            balance -= Number(t.amount);
+            // Default to general for legacy data or fund_type='general'
+            if (t.tipe === "Pemasukan") {
+              balanceGeneral += amount;
+            } else {
+              balanceGeneral -= amount;
+            }
           }
         });
       }
@@ -58,7 +71,8 @@ export default function AdminDashboard() {
         pendingAlumni: pendingCount || 0,
         totalAlumni: totalCount || 0,
         totalArticles: articlesCount || 0,
-        balance,
+        balanceGeneral,
+        balanceHaul,
       });
     } catch (error) {
       console.error("Error fetching stats:", error);
@@ -99,11 +113,18 @@ export default function AdminDashboard() {
       bgColor: "bg-blue-100",
     },
     {
-      title: "Saldo Kas",
-      value: formatCurrency(stats.balance),
+      title: "Saldo Kas Umum",
+      value: formatCurrency(stats.balanceGeneral),
       icon: Wallet,
       color: "text-gold",
       bgColor: "bg-yellow-100",
+    },
+    {
+      title: "Saldo Dana Haul",
+      value: formatCurrency(stats.balanceHaul),
+      icon: Coins,
+      color: "text-purple-600",
+      bgColor: "bg-purple-100",
     },
   ];
 
@@ -111,8 +132,8 @@ export default function AdminDashboard() {
     return (
       <div className="p-6 space-y-6">
         <Skeleton className="h-10 w-64" />
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+          {[1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="h-32" />
           ))}
         </div>
@@ -129,7 +150,7 @@ export default function AdminDashboard() {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         {statCards.map((card, index) => (
           <Card
             key={index}
