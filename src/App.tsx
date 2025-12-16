@@ -24,6 +24,7 @@ import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
 import AdminPages from "./pages/admin/AdminPages";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminVideos from "./pages/admin/AdminVideos";
+import AdminHero from "./pages/admin/AdminHero";
 import ArticleDetail from "./pages/ArticleDetail";
 import DonationsHistory from "./pages/DonationsHistory";
 import Page from "./pages/Page";
@@ -57,6 +58,7 @@ const App = () => (
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="alumni" element={<AdminAlumni />} />
+            <Route path="hero" element={<AdminHero />} />
             <Route path="announcements" element={<AdminAnnouncements />} />
             <Route path="content" element={<AdminContent />} />
             <Route path="pages" element={<AdminPages />} />

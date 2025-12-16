@@ -81,51 +81,16 @@ export default function AdminLayout() {
   };
 
   const menuItems = [
-    {
-      title: "Dashboard",
-      icon: LayoutDashboard,
-      url: "/admin",
-    },
-    {
-      title: "Alumni",
-      icon: Users,
-      url: "/admin/alumni",
-    },
-    {
-      title: "Pengumuman",
-      icon: Megaphone,
-      url: "/admin/announcements",
-    },
-    {
-      title: "Berita",
-      icon: Newspaper,
-      url: "/admin/content",
-    },
-    {
-      title: "Halaman",
-      icon: FileText,
-      url: "/admin/pages",
-    },
-    {
-      title: "Galeri Foto",
-      icon: ImageIcon,
-      url: "/admin/gallery",
-    },
-    {
-      title: "Galeri Video",
-      icon: Video,
-      url: "/admin/videos",
-    },
-    {
-      title: "Keuangan",
-      icon: Wallet,
-      url: "/admin/finance",
-    },
-    {
-      title: "Log Aktivitas",
-      icon: ClipboardList,
-      url: "/admin/logs",
-    },
+    { title: "Dashboard", icon: LayoutDashboard, url: "/admin" },
+    { title: "Alumni", icon: Users, url: "/admin/alumni" },
+    { title: "Hero Image", icon: ImageIcon, url: "/admin/hero" },
+    { title: "Pengumuman", icon: Megaphone, url: "/admin/announcements" },
+    { title: "Berita", icon: Newspaper, url: "/admin/content" },
+    { title: "Halaman", icon: FileText, url: "/admin/pages" },
+    { title: "Galeri Foto", icon: ImageIcon, url: "/admin/gallery" },
+    { title: "Galeri Video", icon: Video, url: "/admin/videos" },
+    { title: "Keuangan", icon: Wallet, url: "/admin/finance" },
+    { title: "Log Aktivitas", icon: ClipboardList, url: "/admin/logs" },
   ];
 
   if (loading) {
