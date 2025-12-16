@@ -10,7 +10,8 @@ import {
   LogOut,
   Megaphone,
   FileText,
-  ClipboardList
+  ClipboardList,
+  Video
 } from "lucide-react";
 import {
   Sidebar,
@@ -106,9 +107,14 @@ export default function AdminLayout() {
       url: "/admin/pages",
     },
     {
-      title: "Galeri",
+      title: "Galeri Foto",
       icon: ImageIcon,
       url: "/admin/gallery",
+    },
+    {
+      title: "Galeri Video",
+      icon: Video,
+      url: "/admin/videos",
     },
     {
       title: "Keuangan",

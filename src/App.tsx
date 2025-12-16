@@ -23,9 +23,11 @@ import AdminFinance from "./pages/admin/AdminFinance";
 import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
 import AdminPages from "./pages/admin/AdminPages";
 import AdminLogs from "./pages/admin/AdminLogs";
+import AdminVideos from "./pages/admin/AdminVideos";
 import ArticleDetail from "./pages/ArticleDetail";
 import DonationsHistory from "./pages/DonationsHistory";
 import Page from "./pages/Page";
+import Videos from "./pages/Videos";
 
 const queryClient = new QueryClient();
 
@@ -40,6 +42,7 @@ const App = () => (
           <Route path="/berita" element={<Berita />} />
           <Route path="/berita/:id" element={<ArticleDetail />} />
           <Route path="/galeri" element={<Galeri />} />
+          <Route path="/videos" element={<Videos />} />
           <Route path="/kegiatan" element={<Kegiatan />} />
           <Route path="/p/:slug" element={<Page />} />
           <Route path="/auth" element={<Auth />} />
@@ -58,6 +61,7 @@ const App = () => (
             <Route path="content" element={<AdminContent />} />
             <Route path="pages" element={<AdminPages />} />
             <Route path="gallery" element={<AdminGallery />} />
+            <Route path="videos" element={<AdminVideos />} />
             <Route path="finance" element={<AdminFinance />} />
             <Route path="logs" element={<AdminLogs />} />
           </Route>

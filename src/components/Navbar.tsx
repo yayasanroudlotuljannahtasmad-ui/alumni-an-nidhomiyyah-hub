@@ -43,7 +43,8 @@ const Navbar = () => {
   const navLinks = [
     { name: "Beranda", path: "/" },
     { name: "Berita", path: "/berita" },
-    { name: "Galeri", path: "/galeri" },
+    { name: "Galeri Foto", path: "/galeri" },
+    { name: "Galeri Video", path: "/videos" },
     { name: "Kegiatan", path: "/kegiatan" },
   ];
 
