@@ -90,16 +90,19 @@ const Dashboard = () => {
 
   const fetchFinancialBalance = async () => {
     try {
+      // Fetch only Kas Umum (general fund) transactions for organization balance
       const { data: records } = await supabase
         .from('transactions')
-        .select('tipe, nominal');
+        .select('tipe, nominal, fund_type');
 
       if (records) {
-        const balance = records.reduce((acc, record) => {
-          return record.tipe === 'Pemasukan' 
-            ? acc + Number(record.nominal)
-            : acc - Number(record.nominal);
-        }, 0);
+        const balance = records
+          .filter(r => r.fund_type === 'general' || !r.fund_type) // Include legacy data
+          .reduce((acc, record) => {
+            return record.tipe === 'Pemasukan' 
+              ? acc + Number(record.nominal)
+              : acc - Number(record.nominal);
+          }, 0);
         setFinancialBalance(balance);
       }
     } catch (error) {
@@ -182,7 +185,7 @@ const Dashboard = () => {
                   <DollarSign className="h-6 w-6 text-emerald-700 dark:text-emerald-400" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm text-muted-foreground mb-1">Saldo Keuangan Organisasi</p>
+                  <p className="text-sm text-muted-foreground mb-1">Saldo Kas Umum Organisasi</p>
                   <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
                     {formatCurrency(financialBalance)}
                   </p>
