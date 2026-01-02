@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -9,7 +9,22 @@ import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
 import AnnouncementsList from "@/components/AnnouncementsList";
 import AlumniFinanceWidget from "@/components/AlumniFinanceWidget";
-import { Users, TrendingUp, Calendar, DollarSign } from "lucide-react";
+import { Users, TrendingUp, Calendar, DollarSign, Newspaper, Megaphone } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { id } from "date-fns/locale";
+
+interface LatestArticle {
+  id: string;
+  title: string;
+  category: string;
+  created_at: string;
+}
+
+interface LatestAnnouncement {
+  id: string;
+  title: string;
+  created_at: string;
+}
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -23,11 +38,14 @@ const Dashboard = () => {
   });
   const [generalBalance, setGeneralBalance] = useState(0);
   const [haulBalance, setHaulBalance] = useState(0);
+  const [latestArticles, setLatestArticles] = useState<LatestArticle[]>([]);
+  const [latestAnnouncements, setLatestAnnouncements] = useState<LatestAnnouncement[]>([]);
 
   useEffect(() => {
     checkAuth();
     fetchStats();
     fetchFinancialBalance();
+    fetchLatestInfo();
   }, []);
 
   const checkAuth = async () => {
@@ -119,6 +137,36 @@ const Dashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching financial balance:', error);
+    }
+  };
+
+  const fetchLatestInfo = async () => {
+    try {
+      // Fetch 2 latest published articles
+      const { data: articles } = await supabase
+        .from('articles')
+        .select('id, title, category, created_at')
+        .eq('status', 'published')
+        .order('created_at', { ascending: false })
+        .limit(2);
+
+      if (articles) {
+        setLatestArticles(articles);
+      }
+
+      // Fetch 2 latest alumni announcements
+      const { data: announcements } = await supabase
+        .from('announcements')
+        .select('id, title, created_at')
+        .in('visibility', ['alumni', 'both'])
+        .order('created_at', { ascending: false })
+        .limit(2);
+
+      if (announcements) {
+        setLatestAnnouncements(announcements);
+      }
+    } catch (error) {
+      console.error('Error fetching latest info:', error);
     }
   };
 
@@ -255,25 +303,55 @@ const Dashboard = () => {
 
           {/* Quick Info Section */}
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Info Terkini</CardTitle>
+              <Link to="/berita" className="text-sm text-primary hover:underline">
+                Lihat Semua
+              </Link>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
-                <div className="h-2 w-2 rounded-full bg-primary mt-2 flex-shrink-0"></div>
-                <div>
-                  <p className="font-medium text-sm">Haul Masyayikh 2024</p>
-                  <p className="text-xs text-muted-foreground">Daftar sekarang untuk mengikuti acara tahunan pondok</p>
-                </div>
-              </div>
-              
-              <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
-                <div className="h-2 w-2 rounded-full bg-primary mt-2 flex-shrink-0"></div>
-                <div>
-                  <p className="font-medium text-sm">Update Direktori Alumni</p>
-                  <p className="text-xs text-muted-foreground">Lengkapi profil Anda untuk muncul di direktori</p>
-                </div>
-              </div>
+              {latestAnnouncements.length === 0 && latestArticles.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">
+                  Belum ada info terbaru. Cek kembali nanti.
+                </p>
+              ) : (
+                <>
+                  {/* Latest Announcements */}
+                  {latestAnnouncements.map((announcement) => (
+                    <div key={announcement.id} className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                      <Megaphone className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm text-foreground truncate">{announcement.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDistanceToNow(new Date(announcement.created_at), { addSuffix: true, locale: id })}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Latest Articles */}
+                  {latestArticles.map((article) => (
+                    <Link 
+                      key={article.id} 
+                      to={`/berita/${article.id}`}
+                      className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors block"
+                    >
+                      <Newspaper className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm text-foreground truncate">{article.title}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded capitalize">
+                            {article.category}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {formatDistanceToNow(new Date(article.created_at), { addSuffix: true, locale: id })}
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </>
+              )}
             </CardContent>
           </Card>
 
