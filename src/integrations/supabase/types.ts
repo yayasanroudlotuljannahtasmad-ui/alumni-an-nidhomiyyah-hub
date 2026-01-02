@@ -14,6 +14,65 @@ export type Database = {
   }
   public: {
     Tables: {
+      alumni_products: {
+        Row: {
+          category: string
+          contact_whatsapp: string | null
+          created_at: string | null
+          description: string | null
+          download_url: string | null
+          id: string
+          is_free: boolean | null
+          owner_id: string
+          price: number | null
+          product_type: string
+          status: string | null
+          title: string
+          updated_at: string | null
+          view_count: number | null
+        }
+        Insert: {
+          category: string
+          contact_whatsapp?: string | null
+          created_at?: string | null
+          description?: string | null
+          download_url?: string | null
+          id?: string
+          is_free?: boolean | null
+          owner_id: string
+          price?: number | null
+          product_type: string
+          status?: string | null
+          title: string
+          updated_at?: string | null
+          view_count?: number | null
+        }
+        Update: {
+          category?: string
+          contact_whatsapp?: string | null
+          created_at?: string | null
+          description?: string | null
+          download_url?: string | null
+          id?: string
+          is_free?: boolean | null
+          owner_id?: string
+          price?: number | null
+          product_type?: string
+          status?: string | null
+          title?: string
+          updated_at?: string | null
+          view_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alumni_products_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcements: {
         Row: {
           content: string
@@ -231,6 +290,38 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      product_images: {
+        Row: {
+          created_at: string | null
+          display_order: number | null
+          id: string
+          image_url: string
+          product_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          image_url: string
+          product_id: string
+        }
+        Update: {
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          image_url?: string
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "alumni_products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
