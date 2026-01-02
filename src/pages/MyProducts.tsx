@@ -4,19 +4,21 @@ import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
+import AlumniCatalog from "@/components/AlumniCatalog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, Eye, Package, X, Upload, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Eye, Package, X, Upload, Loader2, Store } from "lucide-react";
 import { compressImage, formatPrice, PRODUCT_CATEGORIES, PRODUCT_TYPE_LABELS } from "@/lib/imageCompression";
 
 interface Product {
@@ -378,352 +380,378 @@ const MyProducts = () => {
     <div className="min-h-screen flex flex-col pb-20 md:pb-0">
       <Navbar />
       <main className="flex-1 container mx-auto px-4 py-6">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold">Produk Saya</h1>
-            <p className="text-muted-foreground text-sm">
-              Kelola karya, produk, dan jasa Anda
-            </p>
+        <div className="mb-6">
+          <div className="flex items-center gap-3 mb-2">
+            <Store className="w-7 h-7 text-primary" />
+            <h1 className="text-2xl font-bold">Marketplace Alumni</h1>
           </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={openNewDialog} className="gap-2">
-                <Plus className="w-4 h-4" />
-                <span className="hidden sm:inline">Tambah Produk</span>
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>
-                  {editingProduct ? "Edit Produk" : "Tambah Produk Baru"}
-                </DialogTitle>
-              </DialogHeader>
-
-              <div className="space-y-4 py-4">
-                {/* Title */}
-                <div className="space-y-2">
-                  <Label htmlFor="title">Judul *</Label>
-                  <Input
-                    id="title"
-                    value={formData.title}
-                    onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                    placeholder="Nama produk/karya/jasa"
-                  />
-                </div>
-
-                {/* Type & Category */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Tipe *</Label>
-                    <Select
-                      value={formData.product_type}
-                      onValueChange={(v) => setFormData(prev => ({ 
-                        ...prev, 
-                        product_type: v as any,
-                        category: "" 
-                      }))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(PRODUCT_TYPE_LABELS).map(([key, label]) => (
-                          <SelectItem key={key} value={key}>{label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Kategori *</Label>
-                    <Select
-                      value={formData.category}
-                      onValueChange={(v) => setFormData(prev => ({ ...prev, category: v }))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Pilih kategori" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableCategories.map((cat) => (
-                          <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {/* Description */}
-                <div className="space-y-2">
-                  <Label htmlFor="description">Deskripsi</Label>
-                  <Textarea
-                    id="description"
-                    value={formData.description}
-                    onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                    placeholder="Jelaskan detail produk/karya/jasa Anda"
-                    rows={4}
-                  />
-                </div>
-
-                {/* Price */}
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <Label>Gratis</Label>
-                    <Switch
-                      checked={formData.is_free}
-                      onCheckedChange={(checked) => setFormData(prev => ({ 
-                        ...prev, 
-                        is_free: checked,
-                        price: checked ? "0" : prev.price
-                      }))}
-                    />
-                  </div>
-                  {!formData.is_free && (
-                    <div className="space-y-2">
-                      <Label htmlFor="price">Harga (Rp)</Label>
-                      <Input
-                        id="price"
-                        type="number"
-                        value={formData.price}
-                        onChange={(e) => setFormData(prev => ({ ...prev, price: e.target.value }))}
-                        placeholder="0"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Download URL */}
-                <div className="space-y-2">
-                  <Label htmlFor="download_url">Link Download (opsional)</Label>
-                  <Input
-                    id="download_url"
-                    value={formData.download_url}
-                    onChange={(e) => setFormData(prev => ({ ...prev, download_url: e.target.value }))}
-                    placeholder="https://drive.google.com/..."
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Link Google Drive, Dropbox, atau lainnya untuk file digital
-                  </p>
-                </div>
-
-                {/* WhatsApp */}
-                <div className="space-y-2">
-                  <Label htmlFor="whatsapp">WhatsApp (opsional)</Label>
-                  <Input
-                    id="whatsapp"
-                    value={formData.contact_whatsapp}
-                    onChange={(e) => setFormData(prev => ({ ...prev, contact_whatsapp: e.target.value }))}
-                    placeholder="08xxxxxxxxxx"
-                  />
-                </div>
-
-                {/* Images */}
-                <div className="space-y-2">
-                  <Label>Gambar (maks. 5)</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {/* Existing images */}
-                    {existingImages
-                      .filter(img => !imagesToDelete.includes(img.id))
-                      .map((img) => (
-                        <div key={img.id} className="relative w-20 h-20">
-                          <img
-                            src={img.image_url}
-                            alt=""
-                            className="w-full h-full object-cover rounded-md"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => markExistingImageForDelete(img.id)}
-                            className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ))}
-
-                    {/* New selected images */}
-                    {selectedImages.map((file, idx) => (
-                      <div key={idx} className="relative w-20 h-20">
-                        <img
-                          src={URL.createObjectURL(file)}
-                          alt=""
-                          className="w-full h-full object-cover rounded-md"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => removeSelectedImage(idx)}
-                          className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                    ))}
-
-                    {/* Add button */}
-                    {(existingImages.length - imagesToDelete.length + selectedImages.length) < 5 && (
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="w-20 h-20 border-2 border-dashed border-muted-foreground/30 rounded-md flex items-center justify-center hover:border-primary transition-colors"
-                      >
-                        <Upload className="w-6 h-6 text-muted-foreground" />
-                      </button>
-                    )}
-                  </div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleImageSelect}
-                    className="hidden"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Gambar akan dikompres otomatis (maks 500KB per gambar)
-                  </p>
-                </div>
-
-                {/* Status */}
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label>Status Aktif</Label>
-                    <p className="text-xs text-muted-foreground">
-                      Produk aktif akan tampil di marketplace
-                    </p>
-                  </div>
-                  <Switch
-                    checked={formData.status === "active"}
-                    onCheckedChange={(checked) => setFormData(prev => ({ 
-                      ...prev, 
-                      status: checked ? "active" : "inactive"
-                    }))}
-                  />
-                </div>
-              </div>
-
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button variant="outline">Batal</Button>
-                </DialogClose>
-                <Button onClick={handleSubmit} disabled={submitting || uploadingImages}>
-                  {(submitting || uploadingImages) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  {uploadingImages ? "Mengupload gambar..." : submitting ? "Menyimpan..." : "Simpan"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <p className="text-muted-foreground text-sm">
+            Kelola produk Anda atau lihat produk alumni lainnya
+          </p>
         </div>
 
-        {loading ? (
-          <div className="grid gap-4">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-32 w-full" />
-            ))}
-          </div>
-        ) : products.length === 0 ? (
-          <Card className="text-center py-12">
-            <CardContent>
-              <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Belum ada produk</h3>
-              <p className="text-muted-foreground mb-4">
-                Mulai tambahkan karya, produk, atau jasa Anda
+        <Tabs defaultValue="my-products" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-6">
+            <TabsTrigger value="my-products" className="gap-2">
+              <Package className="w-4 h-4" />
+              Produk Saya
+            </TabsTrigger>
+            <TabsTrigger value="catalog" className="gap-2">
+              <Store className="w-4 h-4" />
+              Katalog Alumni
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="my-products">
+            <div className="flex items-center justify-between mb-6">
+              <p className="text-sm text-muted-foreground">
+                Kelola karya, produk, dan jasa Anda
               </p>
-              <Button onClick={openNewDialog} className="gap-2">
-                <Plus className="w-4 h-4" />
-                Tambah Produk Pertama
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-4">
-            {products.map((product) => (
-              <Card key={product.id}>
-                <CardContent className="p-4">
-                  <div className="flex gap-4">
-                    {/* Thumbnail */}
-                    <div className="w-20 h-20 rounded-md overflow-hidden bg-muted flex-shrink-0">
-                      {product.product_images?.[0]?.image_url ? (
-                        <img
-                          src={product.product_images[0].image_url}
-                          alt={product.title}
-                          className="w-full h-full object-cover"
+              <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button onClick={openNewDialog} className="gap-2">
+                    <Plus className="w-4 h-4" />
+                    <span className="hidden sm:inline">Tambah Produk</span>
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>
+                      {editingProduct ? "Edit Produk" : "Tambah Produk Baru"}
+                    </DialogTitle>
+                  </DialogHeader>
+
+                  <div className="space-y-4 py-4">
+                    {/* Title */}
+                    <div className="space-y-2">
+                      <Label htmlFor="title">Judul *</Label>
+                      <Input
+                        id="title"
+                        value={formData.title}
+                        onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                        placeholder="Nama produk/karya/jasa"
+                      />
+                    </div>
+
+                    {/* Type & Category */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Tipe *</Label>
+                        <Select
+                          value={formData.product_type}
+                          onValueChange={(v) => setFormData(prev => ({ 
+                            ...prev, 
+                            product_type: v as any,
+                            category: "" 
+                          }))}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(PRODUCT_TYPE_LABELS).map(([key, label]) => (
+                              <SelectItem key={key} value={key}>{label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Kategori *</Label>
+                        <Select
+                          value={formData.category}
+                          onValueChange={(v) => setFormData(prev => ({ ...prev, category: v }))}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Pilih kategori" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableCategories.map((cat) => (
+                              <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    {/* Description */}
+                    <div className="space-y-2">
+                      <Label htmlFor="description">Deskripsi</Label>
+                      <Textarea
+                        id="description"
+                        value={formData.description}
+                        onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                        placeholder="Jelaskan detail produk/karya/jasa Anda"
+                        rows={4}
+                      />
+                    </div>
+
+                    {/* Price */}
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <Label>Gratis</Label>
+                        <Switch
+                          checked={formData.is_free}
+                          onCheckedChange={(checked) => setFormData(prev => ({ 
+                            ...prev, 
+                            is_free: checked,
+                            price: checked ? "0" : prev.price
+                          }))}
                         />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-2xl">
-                          📦
+                      </div>
+                      {!formData.is_free && (
+                        <div className="space-y-2">
+                          <Label htmlFor="price">Harga (Rp)</Label>
+                          <Input
+                            id="price"
+                            type="number"
+                            value={formData.price}
+                            onChange={(e) => setFormData(prev => ({ ...prev, price: e.target.value }))}
+                            placeholder="0"
+                          />
                         </div>
                       )}
                     </div>
 
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h3 className="font-semibold truncate">{product.title}</h3>
-                          <p className="text-sm text-muted-foreground">
-                            {PRODUCT_TYPE_LABELS[product.product_type]} • {product.category}
-                          </p>
-                        </div>
-                        <Badge variant={product.status === "active" ? "default" : "secondary"}>
-                          {product.status === "active" ? "Aktif" : "Nonaktif"}
-                        </Badge>
+                    {/* Download URL */}
+                    <div className="space-y-2">
+                      <Label htmlFor="download_url">Link Download (opsional)</Label>
+                      <Input
+                        id="download_url"
+                        value={formData.download_url}
+                        onChange={(e) => setFormData(prev => ({ ...prev, download_url: e.target.value }))}
+                        placeholder="https://drive.google.com/..."
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Link Google Drive, Dropbox, atau lainnya untuk file digital
+                      </p>
+                    </div>
+
+                    {/* WhatsApp */}
+                    <div className="space-y-2">
+                      <Label htmlFor="whatsapp">WhatsApp (opsional)</Label>
+                      <Input
+                        id="whatsapp"
+                        value={formData.contact_whatsapp}
+                        onChange={(e) => setFormData(prev => ({ ...prev, contact_whatsapp: e.target.value }))}
+                        placeholder="08xxxxxxxxxx"
+                      />
+                    </div>
+
+                    {/* Images */}
+                    <div className="space-y-2">
+                      <Label>Gambar (maks. 5)</Label>
+                      <div className="flex flex-wrap gap-2">
+                        {/* Existing images */}
+                        {existingImages
+                          .filter(img => !imagesToDelete.includes(img.id))
+                          .map((img) => (
+                            <div key={img.id} className="relative w-20 h-20">
+                              <img
+                                src={img.image_url}
+                                alt=""
+                                className="w-full h-full object-cover rounded-md"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => markExistingImageForDelete(img.id)}
+                                className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+
+                        {/* New selected images */}
+                        {selectedImages.map((file, idx) => (
+                          <div key={idx} className="relative w-20 h-20">
+                            <img
+                              src={URL.createObjectURL(file)}
+                              alt=""
+                              className="w-full h-full object-cover rounded-md"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeSelectedImage(idx)}
+                              className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+
+                        {/* Add button */}
+                        {(existingImages.length - imagesToDelete.length + selectedImages.length) < 5 && (
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="w-20 h-20 border-2 border-dashed border-muted-foreground/30 rounded-md flex items-center justify-center hover:border-primary transition-colors"
+                          >
+                            <Upload className="w-6 h-6 text-muted-foreground" />
+                          </button>
+                        )}
                       </div>
-                      <div className="flex items-center gap-4 mt-2 text-sm">
-                        <span className="font-medium">
-                          {formatPrice(product.is_free ? 0 : product.price)}
-                        </span>
-                        <span className="text-muted-foreground flex items-center gap-1">
-                          <Eye className="w-3 h-3" />
-                          {product.view_count}
-                        </span>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleImageSelect}
+                        className="hidden"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Gambar akan dikompres otomatis (maks 500KB per gambar)
+                      </p>
+                    </div>
+
+                    {/* Status */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label>Status Aktif</Label>
+                        <p className="text-xs text-muted-foreground">
+                          Produk aktif akan tampil di marketplace
+                        </p>
                       </div>
+                      <Switch
+                        checked={formData.status === "active"}
+                        onCheckedChange={(checked) => setFormData(prev => ({ 
+                          ...prev, 
+                          status: checked ? "active" : "inactive"
+                        }))}
+                      />
                     </div>
                   </div>
 
-                  {/* Actions */}
-                  <div className="flex items-center gap-2 mt-4 pt-4 border-t">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => toggleStatus(product)}
-                    >
-                      {product.status === "active" ? "Nonaktifkan" : "Aktifkan"}
+                  <DialogFooter>
+                    <DialogClose asChild>
+                      <Button variant="outline">Batal</Button>
+                    </DialogClose>
+                    <Button onClick={handleSubmit} disabled={submitting || uploadingImages}>
+                      {(submitting || uploadingImages) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                      {uploadingImages ? "Mengupload gambar..." : submitting ? "Menyimpan..." : "Simpan"}
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openEditDialog(product)}
-                      className="gap-1"
-                    >
-                      <Pencil className="w-3 h-3" />
-                      Edit
-                    </Button>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="outline" size="sm" className="gap-1 text-destructive">
-                          <Trash2 className="w-3 h-3" />
-                          Hapus
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Hapus Produk?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Produk "{product.title}" akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Batal</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => handleDelete(product.id)}>
-                            Hapus
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            {loading ? (
+              <div className="grid gap-4">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-32 w-full" />
+                ))}
+              </div>
+            ) : products.length === 0 ? (
+              <Card className="text-center py-12">
+                <CardContent>
+                  <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">Belum ada produk</h3>
+                  <p className="text-muted-foreground mb-4">
+                    Mulai tambahkan karya, produk, atau jasa Anda
+                  </p>
+                  <Button onClick={openNewDialog} className="gap-2">
+                    <Plus className="w-4 h-4" />
+                    Tambah Produk Pertama
+                  </Button>
                 </CardContent>
               </Card>
-            ))}
-          </div>
-        )}
+            ) : (
+              <div className="space-y-4">
+                {products.map((product) => (
+                  <Card key={product.id}>
+                    <CardContent className="p-4">
+                      <div className="flex gap-4">
+                        {/* Thumbnail */}
+                        <div className="w-20 h-20 rounded-md overflow-hidden bg-muted flex-shrink-0">
+                          {product.product_images?.[0]?.image_url ? (
+                            <img
+                              src={product.product_images[0].image_url}
+                              alt={product.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-2xl">
+                              📦
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Info */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h3 className="font-semibold truncate">{product.title}</h3>
+                              <p className="text-sm text-muted-foreground">
+                                {PRODUCT_TYPE_LABELS[product.product_type]} • {product.category}
+                              </p>
+                            </div>
+                            <Badge variant={product.status === "active" ? "default" : "secondary"}>
+                              {product.status === "active" ? "Aktif" : "Nonaktif"}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-4 mt-2 text-sm">
+                            <span className="font-medium">
+                              {formatPrice(product.is_free ? 0 : product.price)}
+                            </span>
+                            <span className="text-muted-foreground flex items-center gap-1">
+                              <Eye className="w-3 h-3" />
+                              {product.view_count}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-2 mt-4 pt-4 border-t">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toggleStatus(product)}
+                        >
+                          {product.status === "active" ? "Nonaktifkan" : "Aktifkan"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openEditDialog(product)}
+                          className="gap-1"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          Edit
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="outline" size="sm" className="gap-1 text-destructive">
+                              <Trash2 className="w-3 h-3" />
+                              Hapus
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Hapus Produk?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Produk "{product.title}" akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Batal</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDelete(product.id)}>
+                                Hapus
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="catalog">
+            <AlumniCatalog />
+          </TabsContent>
+        </Tabs>
       </main>
       <Footer />
       <BottomNav />
