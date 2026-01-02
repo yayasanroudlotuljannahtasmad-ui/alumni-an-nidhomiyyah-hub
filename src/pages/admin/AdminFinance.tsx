@@ -755,13 +755,40 @@ export default function AdminFinance() {
 
                 <div>
                   <Label htmlFor="kategori">Kategori</Label>
-                  <Input
-                    id="kategori"
-                    value={formData.kategori}
-                    onChange={(e) => setFormData({ ...formData, kategori: e.target.value })}
-                    placeholder="Contoh: Iuran Alumni, Operasional, Acara"
-                    required
-                  />
+                  {formData.tipe === "Pemasukan" && formData.fund_type === "general" ? (
+                    <Select
+                      value={formData.kategori}
+                      onValueChange={(value) => setFormData({ ...formData, kategori: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Pilih kategori..." />
+                      </SelectTrigger>
+                      <SelectContent className="bg-background z-50">
+                        <SelectItem value="Infaq Rutin Bulanan">Infaq Rutin Bulanan</SelectItem>
+                        <SelectItem value="Operasional Pondok">Operasional Pondok</SelectItem>
+                        <SelectItem value="Operasional Madin">Operasional Madin</SelectItem>
+                        <SelectItem value="Iuran Alumni">Iuran Alumni</SelectItem>
+                        <SelectItem value="Lainnya">Lainnya (tulis manual)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      id="kategori"
+                      value={formData.kategori}
+                      onChange={(e) => setFormData({ ...formData, kategori: e.target.value })}
+                      placeholder="Contoh: Iuran Alumni, Operasional, Acara"
+                      required
+                    />
+                  )}
+                  {formData.kategori === "Lainnya" && formData.tipe === "Pemasukan" && formData.fund_type === "general" && (
+                    <Input
+                      className="mt-2"
+                      value={formData.kategori === "Lainnya" ? "" : formData.kategori}
+                      onChange={(e) => setFormData({ ...formData, kategori: e.target.value })}
+                      placeholder="Tulis kategori lainnya..."
+                      required
+                    />
+                  )}
                 </div>
 
                 <div>
