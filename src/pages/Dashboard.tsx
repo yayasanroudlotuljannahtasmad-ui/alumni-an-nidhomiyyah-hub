@@ -21,7 +21,8 @@ const Dashboard = () => {
     articles: 0,
     events: 0,
   });
-  const [financialBalance, setFinancialBalance] = useState(0);
+  const [generalBalance, setGeneralBalance] = useState(0);
+  const [haulBalance, setHaulBalance] = useState(0);
 
   useEffect(() => {
     checkAuth();
@@ -90,20 +91,31 @@ const Dashboard = () => {
 
   const fetchFinancialBalance = async () => {
     try {
-      // Fetch only Kas Umum (general fund) transactions for organization balance
+      // Fetch all transactions for organization balance
       const { data: records } = await supabase
         .from('transactions')
         .select('tipe, nominal, fund_type');
 
       if (records) {
-        const balance = records
+        // Calculate Kas Umum balance
+        const generalBal = records
           .filter(r => r.fund_type === 'general' || !r.fund_type) // Include legacy data
           .reduce((acc, record) => {
             return record.tipe === 'Pemasukan' 
               ? acc + Number(record.nominal)
               : acc - Number(record.nominal);
           }, 0);
-        setFinancialBalance(balance);
+        setGeneralBalance(generalBal);
+
+        // Calculate Dana Haul balance
+        const haulBal = records
+          .filter(r => r.fund_type === 'haul')
+          .reduce((acc, record) => {
+            return record.tipe === 'Pemasukan' 
+              ? acc + Number(record.nominal)
+              : acc - Number(record.nominal);
+          }, 0);
+        setHaulBalance(haulBal);
       }
     } catch (error) {
       console.error('Error fetching financial balance:', error);
@@ -178,21 +190,41 @@ const Dashboard = () => {
           )}
 
           {/* Financial Balance Widget */}
-          <Card className="mb-6 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/30 dark:to-emerald-900/20 border-emerald-200 dark:border-emerald-800">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="h-12 w-12 rounded-full bg-emerald-500/20 flex items-center justify-center">
-                  <DollarSign className="h-6 w-6 text-emerald-700 dark:text-emerald-400" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            {/* Kas Umum */}
+            <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/30 dark:to-emerald-900/20 border-emerald-200 dark:border-emerald-800">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                    <DollarSign className="h-6 w-6 text-emerald-700 dark:text-emerald-400" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm text-muted-foreground mb-1">Saldo Kas Umum</p>
+                    <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                      {formatCurrency(generalBalance)}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <p className="text-sm text-muted-foreground mb-1">Saldo Kas Umum Organisasi</p>
-                  <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-                    {formatCurrency(financialBalance)}
-                  </p>
+              </CardContent>
+            </Card>
+
+            {/* Dana Haul */}
+            <Card className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950/30 dark:to-amber-900/20 border-amber-200 dark:border-amber-800">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-full bg-amber-500/20 flex items-center justify-center">
+                    <span className="text-xl">🕌</span>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm text-muted-foreground mb-1">Saldo Dana Haul</p>
+                    <p className="text-2xl font-bold text-amber-700 dark:text-amber-400">
+                      {formatCurrency(haulBalance)}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
 
           {/* Stats Grid */}
           <div className="grid grid-cols-3 gap-3 mb-6">
