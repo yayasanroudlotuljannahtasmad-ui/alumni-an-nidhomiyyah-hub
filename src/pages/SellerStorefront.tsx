@@ -7,7 +7,8 @@ import ProductCard from "@/components/ProductCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowLeft, Store, Package } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowLeft, Store, Package, ArrowUpDown } from "lucide-react";
 
 interface SellerProfile {
   id: string;
@@ -26,14 +27,18 @@ interface Product {
   category: string;
   view_count: number;
   download_url: string | null;
+  created_at: string;
   product_images: { image_url: string; display_order: number }[];
 }
+
+type SortOption = "newest" | "oldest" | "price_low" | "price_high" | "views";
 
 const SellerStorefront = () => {
   const { id } = useParams<{ id: string }>();
   const [seller, setSeller] = useState<SellerProfile | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sortBy, setSortBy] = useState<SortOption>("newest");
 
   useEffect(() => {
     const fetchSellerData = async () => {
@@ -52,12 +57,11 @@ const SellerStorefront = () => {
           .from("alumni_products")
           .select(`
             id, title, price, is_free, product_type, category, 
-            view_count, download_url,
+            view_count, download_url, created_at,
             product_images(image_url, display_order)
           `)
           .eq("owner_id", id)
-          .eq("status", "active")
-          .order("created_at", { ascending: false }),
+          .eq("status", "active"),
       ]);
 
       if (profileResult.data) {
@@ -83,6 +87,24 @@ const SellerStorefront = () => {
       .toUpperCase()
       .slice(0, 2);
   };
+
+  // Sort products
+  const sortedProducts = [...products].sort((a, b) => {
+    switch (sortBy) {
+      case "newest":
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      case "oldest":
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      case "price_low":
+        return (a.is_free ? 0 : a.price) - (b.is_free ? 0 : b.price);
+      case "price_high":
+        return (b.is_free ? 0 : b.price) - (a.is_free ? 0 : a.price);
+      case "views":
+        return b.view_count - a.view_count;
+      default:
+        return 0;
+    }
+  });
 
   const getAngkatan = () => {
     if (seller?.tahun_masuk && seller?.tahun_keluar) {
@@ -185,9 +207,26 @@ const SellerStorefront = () => {
           </div>
         ) : (
           <>
-            <h2 className="text-xl font-semibold mb-4">Produk dari {seller.full_name || "Penjual"}</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold">Produk dari {seller.full_name || "Penjual"}</h2>
+              <div className="flex items-center gap-2">
+                <ArrowUpDown className="w-4 h-4 text-muted-foreground" />
+                <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="newest">Terbaru</SelectItem>
+                    <SelectItem value="oldest">Terlama</SelectItem>
+                    <SelectItem value="price_low">Harga Terendah</SelectItem>
+                    <SelectItem value="price_high">Harga Tertinggi</SelectItem>
+                    <SelectItem value="views">Paling Dilihat</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {products.map((product) => {
+              {sortedProducts.map((product) => {
                 const mainImage = product.product_images
                   ?.sort((a, b) => a.display_order - b.display_order)[0]?.image_url;
 

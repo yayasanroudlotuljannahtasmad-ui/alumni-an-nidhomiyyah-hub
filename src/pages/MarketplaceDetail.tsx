@@ -15,7 +15,8 @@ import {
   Eye, 
   MessageCircle,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Store
 } from "lucide-react";
 import { formatPrice, PRODUCT_TYPE_LABELS } from "@/lib/imageCompression";
 
@@ -328,7 +329,7 @@ const MarketplaceDetail = () => {
                       {product.profiles?.full_name?.charAt(0) || "A"}
                     </AvatarFallback>
                   </Avatar>
-                  <div>
+                  <div className="flex-1">
                     <p className="font-medium group-hover:text-primary transition-colors">
                       {product.profiles?.full_name || "Alumni"}
                     </p>
@@ -340,6 +341,16 @@ const MarketplaceDetail = () => {
                     )}
                   </div>
                 </Link>
+                <Button 
+                  variant="outline" 
+                  className="w-full mt-4 gap-2"
+                  asChild
+                >
+                  <Link to={`/marketplace/seller/${product.owner_id}`}>
+                    <Store className="w-4 h-4" />
+                    Lihat Semua Produk
+                  </Link>
+                </Button>
               </div>
             </div>
           </div>

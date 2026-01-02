@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, Eye, Package, X, Upload, Loader2, Store } from "lucide-react";
+import { Plus, Pencil, Trash2, Eye, Package, X, Upload, Loader2, Store, Search } from "lucide-react";
 import { compressImage, formatPrice, PRODUCT_CATEGORIES, PRODUCT_TYPE_LABELS } from "@/lib/imageCompression";
 
 interface Product {
@@ -70,6 +70,13 @@ const MyProducts = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
   const [isVerified, setIsVerified] = useState(false);
+
+  // Filter & pagination state for my products
+  const [mySearch, setMySearch] = useState("");
+  const [myTypeFilter, setMyTypeFilter] = useState<string>("all");
+  const [myStatusFilter, setMyStatusFilter] = useState<string>("all");
+  const [myPage, setMyPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
 
   // Form state
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -353,6 +360,27 @@ const MyProducts = () => {
     setDialogOpen(true);
   };
 
+  // Filter products based on search, type, and status
+  const filteredProducts = products.filter((product) => {
+    const matchesSearch = product.title.toLowerCase().includes(mySearch.toLowerCase()) ||
+      (product.description?.toLowerCase().includes(mySearch.toLowerCase()) ?? false);
+    const matchesType = myTypeFilter === "all" || product.product_type === myTypeFilter;
+    const matchesStatus = myStatusFilter === "all" || product.status === myStatusFilter;
+    return matchesSearch && matchesType && matchesStatus;
+  });
+
+  // Paginate
+  const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
+  const paginatedProducts = filteredProducts.slice(
+    (myPage - 1) * ITEMS_PER_PAGE,
+    myPage * ITEMS_PER_PAGE
+  );
+
+  // Reset page when filters change
+  useEffect(() => {
+    setMyPage(1);
+  }, [mySearch, myTypeFilter, myStatusFilter]);
+
   const availableCategories = PRODUCT_CATEGORIES[formData.product_type] || [];
 
   if (!isVerified && !loading) {
@@ -403,9 +431,43 @@ const MyProducts = () => {
           </TabsList>
 
           <TabsContent value="my-products">
-            <div className="flex items-center justify-between mb-6">
+            {/* Filters for My Products */}
+            <div className="flex flex-col md:flex-row gap-3 mb-4 p-4 bg-muted/50 rounded-lg">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Cari produk saya..."
+                  value={mySearch}
+                  onChange={(e) => setMySearch(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+              <Select value={myTypeFilter} onValueChange={setMyTypeFilter}>
+                <SelectTrigger className="w-full md:w-36">
+                  <SelectValue placeholder="Tipe" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Tipe</SelectItem>
+                  {Object.entries(PRODUCT_TYPE_LABELS).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={myStatusFilter} onValueChange={setMyStatusFilter}>
+                <SelectTrigger className="w-full md:w-36">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Status</SelectItem>
+                  <SelectItem value="active">Aktif</SelectItem>
+                  <SelectItem value="inactive">Nonaktif</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-center justify-between mb-4">
               <p className="text-sm text-muted-foreground">
-                Kelola karya, produk, dan jasa Anda
+                {filteredProducts.length} produk ditemukan
               </p>
               <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                 <DialogTrigger asChild>
@@ -640,23 +702,30 @@ const MyProducts = () => {
                   <Skeleton key={i} className="h-32 w-full" />
                 ))}
               </div>
-            ) : products.length === 0 ? (
+            ) : filteredProducts.length === 0 ? (
               <Card className="text-center py-12">
                 <CardContent>
                   <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Belum ada produk</h3>
+                  <h3 className="text-lg font-semibold mb-2">
+                    {products.length === 0 ? "Belum ada produk" : "Tidak ada hasil"}
+                  </h3>
                   <p className="text-muted-foreground mb-4">
-                    Mulai tambahkan karya, produk, atau jasa Anda
+                    {products.length === 0 
+                      ? "Mulai tambahkan karya, produk, atau jasa Anda"
+                      : "Coba ubah filter pencarian"}
                   </p>
-                  <Button onClick={openNewDialog} className="gap-2">
-                    <Plus className="w-4 h-4" />
-                    Tambah Produk Pertama
-                  </Button>
+                  {products.length === 0 && (
+                    <Button onClick={openNewDialog} className="gap-2">
+                      <Plus className="w-4 h-4" />
+                      Tambah Produk Pertama
+                    </Button>
+                  )}
                 </CardContent>
               </Card>
             ) : (
-              <div className="space-y-4">
-                {products.map((product) => (
+              <>
+                <div className="space-y-4">
+                  {paginatedProducts.map((product) => (
                   <Card key={product.id}>
                     <CardContent className="p-4">
                       <div className="flex gap-4">
@@ -743,8 +812,32 @@ const MyProducts = () => {
                       </div>
                     </CardContent>
                   </Card>
-                ))}
-              </div>
+                  ))}
+                </div>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="flex justify-center gap-2 mt-6">
+                    <Button
+                      variant="outline"
+                      onClick={() => setMyPage(p => Math.max(1, p - 1))}
+                      disabled={myPage === 1}
+                    >
+                      Sebelumnya
+                    </Button>
+                    <span className="flex items-center px-4 text-sm text-muted-foreground">
+                      Halaman {myPage} dari {totalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      onClick={() => setMyPage(p => Math.min(totalPages, p + 1))}
+                      disabled={myPage === totalPages}
+                    >
+                      Selanjutnya
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
           </TabsContent>
 
