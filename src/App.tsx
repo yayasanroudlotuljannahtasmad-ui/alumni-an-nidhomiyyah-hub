@@ -12,8 +12,11 @@ import Dashboard from "./pages/Dashboard";
 import EditProfile from "./pages/EditProfile";
 import AlumniDirectory from "./pages/AlumniDirectory";
 import MyArticles from "./pages/MyArticles";
+import MyProducts from "./pages/MyProducts";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
+import Marketplace from "./pages/Marketplace";
+import MarketplaceDetail from "./pages/MarketplaceDetail";
 import AdminLayout from "./components/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminAlumni from "./pages/admin/AdminAlumni";
@@ -25,6 +28,7 @@ import AdminPages from "./pages/admin/AdminPages";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminVideos from "./pages/admin/AdminVideos";
 import AdminHero from "./pages/admin/AdminHero";
+import AdminProducts from "./pages/admin/AdminProducts";
 import ArticleDetail from "./pages/ArticleDetail";
 import DonationsHistory from "./pages/DonationsHistory";
 import Page from "./pages/Page";
@@ -45,12 +49,15 @@ const App = () => (
           <Route path="/galeri" element={<Galeri />} />
           <Route path="/videos" element={<Videos />} />
           <Route path="/kegiatan" element={<Kegiatan />} />
+          <Route path="/marketplace" element={<Marketplace />} />
+          <Route path="/marketplace/:id" element={<MarketplaceDetail />} />
           <Route path="/p/:slug" element={<Page />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/dashboard/edit-profile" element={<EditProfile />} />
           <Route path="/dashboard/directory" element={<AlumniDirectory />} />
           <Route path="/dashboard/my-articles" element={<MyArticles />} />
+          <Route path="/dashboard/my-products" element={<MyProducts />} />
           <Route path="/dashboard/donations" element={<DonationsHistory />} />
           <Route path="/dashboard/profile" element={<Profile />} />
           
@@ -64,6 +71,7 @@ const App = () => (
             <Route path="pages" element={<AdminPages />} />
             <Route path="gallery" element={<AdminGallery />} />
             <Route path="videos" element={<AdminVideos />} />
+            <Route path="products" element={<AdminProducts />} />
             <Route path="finance" element={<AdminFinance />} />
             <Route path="logs" element={<AdminLogs />} />
           </Route>
