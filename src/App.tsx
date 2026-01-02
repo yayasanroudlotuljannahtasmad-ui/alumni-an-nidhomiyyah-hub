@@ -17,6 +17,7 @@ import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 import Marketplace from "./pages/Marketplace";
 import MarketplaceDetail from "./pages/MarketplaceDetail";
+import SellerStorefront from "./pages/SellerStorefront";
 import AdminLayout from "./components/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminAlumni from "./pages/admin/AdminAlumni";
@@ -51,6 +52,7 @@ const App = () => (
           <Route path="/kegiatan" element={<Kegiatan />} />
           <Route path="/marketplace" element={<Marketplace />} />
           <Route path="/marketplace/:id" element={<MarketplaceDetail />} />
+          <Route path="/marketplace/seller/:id" element={<SellerStorefront />} />
           <Route path="/p/:slug" element={<Page />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/dashboard" element={<Dashboard />} />
