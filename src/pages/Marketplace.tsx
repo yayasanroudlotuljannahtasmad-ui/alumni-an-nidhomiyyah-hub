@@ -20,6 +20,7 @@ interface Product {
   category: string;
   download_url: string | null;
   view_count: number;
+  owner_id: string;
   profiles: { full_name: string | null } | null;
   product_images: { image_url: string }[];
 }
@@ -51,6 +52,7 @@ const Marketplace = () => {
         category,
         download_url,
         view_count,
+        owner_id,
         profiles!alumni_products_owner_id_fkey(full_name),
         product_images(image_url)
       `, { count: "exact" })
@@ -220,6 +222,7 @@ const Marketplace = () => {
                       image_url={product.product_images?.[0]?.image_url}
                       view_count={product.view_count}
                       owner_name={product.profiles?.full_name || "Alumni"}
+                      owner_id={product.owner_id}
                     />
                   ))}
                 </div>
