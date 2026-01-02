@@ -11,7 +11,8 @@ import {
   Megaphone,
   FileText,
   ClipboardList,
-  Video
+  Video,
+  Store
 } from "lucide-react";
 import {
   Sidebar,
@@ -89,6 +90,7 @@ export default function AdminLayout() {
     { title: "Halaman", icon: FileText, url: "/admin/pages" },
     { title: "Galeri Foto", icon: ImageIcon, url: "/admin/gallery" },
     { title: "Galeri Video", icon: Video, url: "/admin/videos" },
+    { title: "Marketplace", icon: Store, url: "/admin/products" },
     { title: "Keuangan", icon: Wallet, url: "/admin/finance" },
     { title: "Log Aktivitas", icon: ClipboardList, url: "/admin/logs" },
   ];

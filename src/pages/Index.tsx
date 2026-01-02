@@ -4,6 +4,7 @@ import NewsSection from "@/components/NewsSection";
 import AnnouncementsList from "@/components/AnnouncementsList";
 import GalleryCarousel from "@/components/GalleryCarousel";
 import VideoSection from "@/components/VideoSection";
+import FeaturedProducts from "@/components/FeaturedProducts";
 import Footer from "@/components/Footer";
 
 const Index = () => {
@@ -21,6 +22,8 @@ const Index = () => {
         </section>
         
         <NewsSection />
+        
+        <FeaturedProducts />
         
         <GalleryCarousel />
         

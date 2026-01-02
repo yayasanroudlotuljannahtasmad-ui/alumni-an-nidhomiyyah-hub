@@ -1,4 +1,4 @@
-import { Home, Users, PenLine, User, Wallet } from "lucide-react";
+import { Home, Users, User, Wallet, Store } from "lucide-react";
 import { NavLink } from "./NavLink";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +23,7 @@ const BottomNav = () => {
   const navItems = [
     { icon: Home, label: "Beranda", path: "/dashboard" },
     { icon: Users, label: "Direktori", path: "/dashboard/directory" },
+    { icon: Store, label: "Produk", path: "/dashboard/my-products" },
     { icon: Wallet, label: "Donasi", path: "/dashboard/donations" },
     { icon: User, label: "Akun", path: "/dashboard/profile" },
   ];
