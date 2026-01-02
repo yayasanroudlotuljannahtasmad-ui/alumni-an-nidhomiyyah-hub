@@ -1,10 +1,12 @@
 import { useEffect, useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
 import AlumniCatalog from "@/components/AlumniCatalog";
+import ProductCard from "@/components/ProductCard";
+import ShareButton from "@/components/ShareButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,7 +20,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, Eye, Package, X, Upload, Loader2, Store, Search } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Plus, Pencil, Trash2, Eye, Package, X, Upload, Loader2, Store, Search, ExternalLink, ShoppingBag } from "lucide-react";
 import { compressImage, formatPrice, PRODUCT_CATEGORIES, PRODUCT_TYPE_LABELS } from "@/lib/imageCompression";
 
 interface Product {
@@ -61,6 +64,13 @@ const initialFormData: ProductFormData = {
   status: "active",
 };
 
+interface UserProfile {
+  full_name: string | null;
+  avatar_url: string | null;
+  tahun_masuk: number | null;
+  tahun_keluar: number | null;
+}
+
 const MyProducts = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -70,6 +80,7 @@ const MyProducts = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
   const [isVerified, setIsVerified] = useState(false);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 
   // Filter & pagination state for my products
   const [mySearch, setMySearch] = useState("");
@@ -99,14 +110,20 @@ const MyProducts = () => {
       }
       setUserId(session.user.id);
 
-      // Check if verified
+      // Check if verified and get profile data
       const { data: profile } = await supabase
         .from("profiles")
-        .select("is_verified, phone")
+        .select("is_verified, phone, full_name, avatar_url, tahun_masuk, tahun_keluar")
         .eq("id", session.user.id)
         .single();
 
       setIsVerified(profile?.is_verified || false);
+      setUserProfile({
+        full_name: profile?.full_name || null,
+        avatar_url: profile?.avatar_url || null,
+        tahun_masuk: profile?.tahun_masuk || null,
+        tahun_keluar: profile?.tahun_keluar || null,
+      });
       
       // Pre-fill WhatsApp from profile
       if (profile?.phone) {
@@ -383,6 +400,13 @@ const MyProducts = () => {
 
   const availableCategories = PRODUCT_CATEGORIES[formData.product_type] || [];
 
+  // Calculate store statistics
+  const activeProducts = products.filter(p => p.status === "active");
+  const inactiveProducts = products.filter(p => p.status !== "active");
+  const totalViews = products.reduce((sum, p) => sum + (p.view_count || 0), 0);
+
+  const storefrontUrl = userId ? `/marketplace/seller/${userId}` : "";
+
   if (!isVerified && !loading) {
     return (
       <div className="min-h-screen flex flex-col">
@@ -419,10 +443,16 @@ const MyProducts = () => {
         </div>
 
         <Tabs defaultValue="my-products" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-6">
+          <TabsList className="grid w-full grid-cols-3 mb-6">
             <TabsTrigger value="my-products" className="gap-2">
               <Package className="w-4 h-4" />
-              Produk Saya
+              <span className="hidden sm:inline">Produk Saya</span>
+              <span className="sm:hidden">Produk</span>
+            </TabsTrigger>
+            <TabsTrigger value="my-store" className="gap-2">
+              <ShoppingBag className="w-4 h-4" />
+              <span className="hidden sm:inline">Toko Saya</span>
+              <span className="sm:hidden">Toko</span>
             </TabsTrigger>
             <TabsTrigger value="catalog" className="gap-2">
               <Store className="w-4 h-4" />
@@ -839,6 +869,106 @@ const MyProducts = () => {
                 )}
               </>
             )}
+          </TabsContent>
+
+          <TabsContent value="my-store">
+            {/* My Store Preview */}
+            <div className="space-y-6">
+              {/* Store Header */}
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex flex-col sm:flex-row items-center gap-4">
+                    <Avatar className="w-20 h-20">
+                      <AvatarImage src={userProfile?.avatar_url || undefined} />
+                      <AvatarFallback className="text-2xl">
+                        {userProfile?.full_name?.charAt(0) || "A"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 text-center sm:text-left">
+                      <h2 className="text-xl font-bold">{userProfile?.full_name || "Alumni"}</h2>
+                      {(userProfile?.tahun_masuk || userProfile?.tahun_keluar) && (
+                        <p className="text-muted-foreground">
+                          Angkatan {userProfile?.tahun_masuk || "?"} - {userProfile?.tahun_keluar || "?"}
+                        </p>
+                      )}
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {activeProducts.length} produk aktif
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <ShareButton
+                        url={storefrontUrl}
+                        title={`Toko ${userProfile?.full_name || "Alumni"}`}
+                        description={`Lihat toko ${userProfile?.full_name || "Alumni"} di Marketplace Alumni!`}
+                        variant="outline"
+                      />
+                      <Button variant="outline" asChild>
+                        <Link to={storefrontUrl} target="_blank">
+                          <ExternalLink className="w-4 h-4 mr-2" />
+                          Lihat Publik
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Store Statistics */}
+              <div className="grid grid-cols-3 gap-4">
+                <Card>
+                  <CardContent className="p-4 text-center">
+                    <div className="text-2xl font-bold text-primary">{activeProducts.length}</div>
+                    <div className="text-sm text-muted-foreground">Produk Aktif</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-4 text-center">
+                    <div className="text-2xl font-bold text-muted-foreground">{inactiveProducts.length}</div>
+                    <div className="text-sm text-muted-foreground">Nonaktif</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-4 text-center">
+                    <div className="text-2xl font-bold text-primary">{totalViews}</div>
+                    <div className="text-sm text-muted-foreground">Total Views</div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Active Products Preview */}
+              <div>
+                <h3 className="font-semibold mb-4">Produk Aktif ({activeProducts.length})</h3>
+                {activeProducts.length === 0 ? (
+                  <Card className="text-center py-12">
+                    <CardContent>
+                      <Package className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
+                      <p className="text-muted-foreground mb-4">Belum ada produk aktif</p>
+                      <Button onClick={openNewDialog} className="gap-2">
+                        <Plus className="w-4 h-4" />
+                        Tambah Produk
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {activeProducts.map((product) => (
+                      <ProductCard
+                        key={product.id}
+                        id={product.id}
+                        title={product.title}
+                        price={product.price}
+                        is_free={product.is_free}
+                        product_type={product.product_type}
+                        category={product.category}
+                        image_url={product.product_images?.[0]?.image_url}
+                        download_url={product.download_url || undefined}
+                        view_count={product.view_count}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </TabsContent>
 
           <TabsContent value="catalog">
