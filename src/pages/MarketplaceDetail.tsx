@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
+import ShareButton from "@/components/ShareButton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -314,6 +315,12 @@ const MarketplaceDetail = () => {
                     {product.is_free ? "Download Gratis" : "Buka Link"}
                   </Button>
                 )}
+                <ShareButton
+                  url={`/marketplace/${product.id}`}
+                  title={product.title}
+                  description={`Lihat ${product.title} dari ${product.profiles?.full_name || "Alumni"} di Marketplace Alumni!`}
+                  variant="outline"
+                />
               </div>
 
               {/* Seller Info */}

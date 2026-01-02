@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
+import ShareButton from "@/components/ShareButton";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -174,25 +175,32 @@ const SellerStorefront = () => {
 
         {/* Seller Header */}
         <div className="bg-card rounded-xl p-6 mb-8 border">
-          <div className="flex items-center gap-4">
-            <Avatar className="h-20 w-20 border-2 border-primary/20">
-              <AvatarImage src={seller.avatar_url || undefined} alt={seller.full_name || "Seller"} />
-              <AvatarFallback className="text-xl bg-primary/10 text-primary">
-                {getInitials(seller.full_name)}
-              </AvatarFallback>
-            </Avatar>
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">
-                {seller.full_name || "Alumni"}
-              </h1>
-              {getAngkatan() && (
-                <p className="text-muted-foreground">{getAngkatan()}</p>
-              )}
-              <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
-                <Package className="w-4 h-4" />
-                <span>{products.length} Produk</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Avatar className="h-20 w-20 border-2 border-primary/20">
+                <AvatarImage src={seller.avatar_url || undefined} alt={seller.full_name || "Seller"} />
+                <AvatarFallback className="text-xl bg-primary/10 text-primary">
+                  {getInitials(seller.full_name)}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <h1 className="text-2xl font-bold text-foreground">
+                  {seller.full_name || "Alumni"}
+                </h1>
+                {getAngkatan() && (
+                  <p className="text-muted-foreground">{getAngkatan()}</p>
+                )}
+                <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+                  <Package className="w-4 h-4" />
+                  <span>{products.length} Produk</span>
+                </div>
               </div>
             </div>
+            <ShareButton
+              url={`/marketplace/seller/${seller.id}`}
+              title={`Toko ${seller.full_name || "Alumni"}`}
+              description={`Lihat toko ${seller.full_name || "Alumni"} di Marketplace Alumni!`}
+            />
           </div>
         </div>
 
