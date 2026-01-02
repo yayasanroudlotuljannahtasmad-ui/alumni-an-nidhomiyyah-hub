@@ -318,7 +318,10 @@ const MarketplaceDetail = () => {
               {/* Seller Info */}
               <div className="border-t pt-6">
                 <h3 className="font-semibold mb-4">Penjual</h3>
-                <div className="flex items-center gap-4">
+                <Link 
+                  to={`/marketplace/seller/${product.owner_id}`}
+                  className="flex items-center gap-4 group"
+                >
                   <Avatar className="w-12 h-12">
                     <AvatarImage src={product.profiles?.avatar_url || undefined} />
                     <AvatarFallback>
@@ -326,7 +329,7 @@ const MarketplaceDetail = () => {
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="font-medium">
+                    <p className="font-medium group-hover:text-primary transition-colors">
                       {product.profiles?.full_name || "Alumni"}
                     </p>
                     {product.profiles?.tahun_masuk && (
@@ -336,7 +339,7 @@ const MarketplaceDetail = () => {
                       </p>
                     )}
                   </div>
-                </div>
+                </Link>
               </div>
             </div>
           </div>

@@ -15,6 +15,7 @@ interface ProductCardProps {
   download_url?: string;
   view_count?: number;
   owner_name?: string;
+  owner_id?: string;
 }
 
 const ProductCard = ({
@@ -28,6 +29,7 @@ const ProductCard = ({
   download_url,
   view_count,
   owner_name,
+  owner_id,
 }: ProductCardProps) => {
   const typeColors = {
     karya: "bg-blue-500/10 text-blue-600 border-blue-200",
@@ -91,7 +93,18 @@ const ProductCard = ({
           
           {owner_name && (
             <p className="text-xs text-muted-foreground mt-2 truncate">
-              oleh {owner_name}
+              oleh{" "}
+              {owner_id ? (
+                <Link 
+                  to={`/marketplace/seller/${owner_id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="hover:text-primary hover:underline"
+                >
+                  {owner_name}
+                </Link>
+              ) : (
+                owner_name
+              )}
             </p>
           )}
         </CardContent>

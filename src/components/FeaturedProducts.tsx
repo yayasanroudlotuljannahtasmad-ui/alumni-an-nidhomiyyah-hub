@@ -109,6 +109,7 @@ const FeaturedProducts = () => {
               image_url={product.product_images?.[0]?.image_url}
               view_count={product.view_count}
               owner_name={product.profiles?.full_name || "Alumni"}
+              owner_id={product.owner_id}
             />
           ))}
         </div>
