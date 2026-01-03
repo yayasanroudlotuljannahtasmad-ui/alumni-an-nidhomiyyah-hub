@@ -932,21 +932,29 @@ export default function AdminFinance() {
         </div>
       </div>
 
-      {/* View Mode Tabs */}
-      <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as ViewMode)} className="w-full">
+      {/* Main Navigation Tabs */}
+      <Tabs 
+        value={viewMode === 'monthly-donations' ? 'monthly-donations' : activeFund} 
+        onValueChange={(value) => {
+          if (value === 'monthly-donations') {
+            setViewMode('monthly-donations');
+          } else {
+            setViewMode('transactions');
+            setActiveFund(value as FundType);
+          }
+        }} 
+        className="w-full"
+      >
         <TabsList className="grid w-full max-w-lg grid-cols-3">
           <TabsTrigger 
-            value="transactions"
+            value="general"
             className="data-[state=active]:bg-green-600 data-[state=active]:text-white"
           >
             💰 Kas Umum
           </TabsTrigger>
           <TabsTrigger 
             value="haul"
-            onClick={() => { setViewMode('transactions'); setActiveFund('haul'); }}
-            className={cn(
-              activeFund === 'haul' && viewMode === 'transactions' && "bg-amber-500 text-white"
-            )}
+            className="data-[state=active]:bg-amber-500 data-[state=active]:text-white"
           >
             🕌 Dana Haul
           </TabsTrigger>
@@ -965,23 +973,6 @@ export default function AdminFinance() {
         <MonthlyDonationGrid />
       ) : (
         <>
-          {/* Fund Type Sub-Tabs for Transactions */}
-          <Tabs value={activeFund} onValueChange={(value) => setActiveFund(value as FundType)} className="w-full">
-            <TabsList className="grid w-full max-w-xs grid-cols-2">
-              <TabsTrigger 
-                value="general" 
-                className="data-[state=active]:bg-green-600 data-[state=active]:text-white"
-              >
-                Kas Umum
-              </TabsTrigger>
-              <TabsTrigger 
-                value="haul" 
-                className="data-[state=active]:bg-amber-500 data-[state=active]:text-white"
-              >
-                Dana Haul
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
 
       {/* Fund Indicator Banner */}
       <div className={cn(
