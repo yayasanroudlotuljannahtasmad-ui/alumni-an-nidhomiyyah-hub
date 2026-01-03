@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Download, Save, Target, Edit2, Check, X } from "lucide-react";
+import { Download, Save, Target, Edit2, Check, X, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import * as XLSX from 'xlsx';
 
@@ -48,6 +48,15 @@ export default function MonthlyDonationGrid() {
   const [editingTarget, setEditingTarget] = useState<string | null>(null);
   const [targetValue, setTargetValue] = useState("");
   const [saving, setSaving] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Filter alumni based on search query
+  const filteredAlumni = useMemo(() => {
+    if (!searchQuery.trim()) return alumni;
+    return alumni.filter(a => 
+      a.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [alumni, searchQuery]);
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => (currentYear - 2 + i).toString());
@@ -306,6 +315,22 @@ export default function MonthlyDonationGrid() {
         </Button>
       </div>
 
+      {/* Search Input */}
+      <div className="relative max-w-sm">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Cari nama alumni..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-9"
+        />
+        {searchQuery && (
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+            {filteredAlumni.length} hasil
+          </span>
+        )}
+      </div>
+
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card>
@@ -356,19 +381,21 @@ export default function MonthlyDonationGrid() {
       </p>
 
       {/* Spreadsheet Grid */}
-      <div className="border rounded-lg overflow-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 sticky top-0">
+      <div className="border rounded-lg overflow-auto max-h-[600px]">
+        <table className="w-full text-sm border-collapse">
+          <thead className="bg-muted/50 sticky top-0 z-20">
             <tr>
-              <th className="text-left p-3 font-medium border-b min-w-[200px] sticky left-0 bg-muted/50 z-10">Nama</th>
-              <th className="text-right p-3 font-medium border-b min-w-[100px]">
+              <th className="text-left p-3 font-medium border-b min-w-[200px] sticky left-0 bg-muted z-30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">
+                Nama
+              </th>
+              <th className="text-right p-3 font-medium border-b min-w-[100px] bg-muted/50">
                 <div className="flex items-center justify-end gap-1">
                   <Target className="h-4 w-4" />
                   Target
                 </div>
               </th>
               {MONTHS.map(m => (
-                <th key={m.key} className="text-center p-3 font-medium border-b min-w-[80px]">
+                <th key={m.key} className="text-center p-3 font-medium border-b min-w-[80px] bg-muted/50">
                   {m.label}
                 </th>
               ))}
@@ -376,13 +403,17 @@ export default function MonthlyDonationGrid() {
             </tr>
           </thead>
           <tbody>
-            {alumni.map((a, idx) => {
+            {filteredAlumni.map((a, idx) => {
               const total = calculateAlumniTotal(a.id);
               const targetMet = total >= (a.monthly_donation_target * 12);
+              const rowBg = idx % 2 === 0 ? "bg-muted/10" : "bg-background";
               
               return (
-                <tr key={a.id} className={cn("hover:bg-muted/30", idx % 2 === 0 && "bg-muted/10")}>
-                  <td className="p-3 border-b font-medium sticky left-0 bg-background z-10">
+                <tr key={a.id} className={cn("hover:bg-muted/30", rowBg)}>
+                  <td className={cn(
+                    "p-3 border-b font-medium sticky left-0 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]",
+                    idx % 2 === 0 ? "bg-muted/10" : "bg-background"
+                  )}>
                     {a.full_name || "Unknown"}
                   </td>
                   <td className="p-2 border-b text-right">
