@@ -142,6 +142,8 @@ export default function AdminFinance() {
     keterangan: "",
     alumni_id: "none",
     fund_type: "general" as FundType,
+    donation_month: (new Date().getMonth() + 1).toString().padStart(2, '0'),
+    donation_year: new Date().getFullYear().toString(),
   });
 
   // Filter state
@@ -261,6 +263,11 @@ export default function AdminFinance() {
     try {
       const fundLabel = formData.fund_type === 'general' ? 'Kas Umum' : 'Dana Haul';
       
+      // Calculate donation_period if kategori is "Infaq Rutin Bulanan"
+      const donationPeriod = formData.kategori === "Infaq Rutin Bulanan" 
+        ? `${formData.donation_year}-${formData.donation_month}` 
+        : null;
+
       if (editMode && editingTransaction) {
         const oldNominal = editingTransaction.nominal;
         const newNominal = parseFloat(formData.nominal);
@@ -276,6 +283,7 @@ export default function AdminFinance() {
             keterangan: formData.keterangan,
             alumni_id: formData.alumni_id === "none" ? null : formData.alumni_id,
             fund_type: formData.fund_type,
+            donation_period: donationPeriod,
           })
           .eq("id", editingTransaction.id);
 
@@ -311,6 +319,7 @@ export default function AdminFinance() {
           keterangan: formData.keterangan,
           alumni_id: formData.alumni_id === "none" ? null : formData.alumni_id,
           fund_type: formData.fund_type,
+          donation_period: donationPeriod,
         });
 
         if (error) throw error;
@@ -344,14 +353,26 @@ export default function AdminFinance() {
       keterangan: "",
       alumni_id: "none",
       fund_type: activeFund,
+      donation_month: (new Date().getMonth() + 1).toString().padStart(2, '0'),
+      donation_year: new Date().getFullYear().toString(),
     });
     setEditMode(false);
     setEditingTransaction(null);
   };
 
-  const handleEdit = (transaction: Transaction) => {
+  const handleEdit = (transaction: Transaction & { donation_period?: string | null }) => {
     setEditMode(true);
     setEditingTransaction(transaction);
+    
+    // Parse donation_period if exists (format: "YYYY-MM")
+    let donationMonth = (new Date().getMonth() + 1).toString().padStart(2, '0');
+    let donationYear = new Date().getFullYear().toString();
+    if (transaction.donation_period) {
+      const [year, month] = transaction.donation_period.split('-');
+      donationYear = year;
+      donationMonth = month;
+    }
+    
     setFormData({
       tanggal_transaksi: transaction.tanggal_transaksi,
       tipe: transaction.tipe,
@@ -360,6 +381,8 @@ export default function AdminFinance() {
       keterangan: transaction.keterangan,
       alumni_id: transaction.alumni_id || "none",
       fund_type: (transaction.fund_type || 'general') as FundType,
+      donation_month: donationMonth,
+      donation_year: donationYear,
     });
     setDialogOpen(true);
   };
@@ -793,6 +816,58 @@ export default function AdminFinance() {
                     />
                   )}
                 </div>
+
+                {/* Periode Donasi - muncul jika kategori "Infaq Rutin Bulanan" */}
+                {formData.kategori === "Infaq Rutin Bulanan" && (
+                  <div>
+                    <Label>Periode Donasi</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Select
+                        value={formData.donation_month}
+                        onValueChange={(value) => setFormData({ ...formData, donation_month: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Bulan" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-background z-50">
+                          <SelectItem value="01">Januari</SelectItem>
+                          <SelectItem value="02">Februari</SelectItem>
+                          <SelectItem value="03">Maret</SelectItem>
+                          <SelectItem value="04">April</SelectItem>
+                          <SelectItem value="05">Mei</SelectItem>
+                          <SelectItem value="06">Juni</SelectItem>
+                          <SelectItem value="07">Juli</SelectItem>
+                          <SelectItem value="08">Agustus</SelectItem>
+                          <SelectItem value="09">September</SelectItem>
+                          <SelectItem value="10">Oktober</SelectItem>
+                          <SelectItem value="11">November</SelectItem>
+                          <SelectItem value="12">Desember</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Select
+                        value={formData.donation_year}
+                        onValueChange={(value) => setFormData({ ...formData, donation_year: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Tahun" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-background z-50">
+                          {[...Array(5)].map((_, i) => {
+                            const year = new Date().getFullYear() - 2 + i;
+                            return (
+                              <SelectItem key={year} value={year.toString()}>
+                                {year}
+                              </SelectItem>
+                            );
+                          })}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Pilih bulan dan tahun untuk periode donasi rutin
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <Label htmlFor="nominal">Nominal (Rp)</Label>
