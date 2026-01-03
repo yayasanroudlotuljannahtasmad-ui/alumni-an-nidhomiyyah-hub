@@ -332,6 +332,7 @@ export type Database = {
           id: string
           is_verified: boolean | null
           job: string | null
+          monthly_donation_target: number | null
           phone: string | null
           social_media: Json | null
           tahun_keluar: number | null
@@ -346,6 +347,7 @@ export type Database = {
           id: string
           is_verified?: boolean | null
           job?: string | null
+          monthly_donation_target?: number | null
           phone?: string | null
           social_media?: Json | null
           tahun_keluar?: number | null
@@ -360,6 +362,7 @@ export type Database = {
           id?: string
           is_verified?: boolean | null
           job?: string | null
+          monthly_donation_target?: number | null
           phone?: string | null
           social_media?: Json | null
           tahun_keluar?: number | null
@@ -372,6 +375,7 @@ export type Database = {
         Row: {
           alumni_id: string | null
           created_at: string
+          donation_period: string | null
           fund_type: string
           id: string
           kategori: string
@@ -384,6 +388,7 @@ export type Database = {
         Insert: {
           alumni_id?: string | null
           created_at?: string
+          donation_period?: string | null
           fund_type?: string
           id?: string
           kategori: string
@@ -396,6 +401,7 @@ export type Database = {
         Update: {
           alumni_id?: string | null
           created_at?: string
+          donation_period?: string | null
           fund_type?: string
           id?: string
           kategori?: string

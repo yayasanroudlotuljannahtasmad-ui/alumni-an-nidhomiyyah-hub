@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Plus, Download, X, Check, ChevronsUpDown, Trash2, Users, Pencil } from "lucide-react";
+import { Plus, Download, X, Check, ChevronsUpDown, Trash2, Users, Pencil, Calendar } from "lucide-react";
+import MonthlyDonationGrid from "@/components/admin/MonthlyDonationGrid";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -116,6 +117,7 @@ function AlumniCombobox({ alumniList, value, onSelect }: AlumniComboboxProps) {
 }
 
 type FundType = 'general' | 'haul';
+type ViewMode = 'transactions' | 'monthly-donations';
 
 export default function AdminFinance() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -129,6 +131,7 @@ export default function AdminFinance() {
   
   // Active fund tab
   const [activeFund, setActiveFund] = useState<FundType>('general');
+  const [viewMode, setViewMode] = useState<ViewMode>('transactions');
   
   // Form state
   const [formData, setFormData] = useState({
@@ -854,23 +857,56 @@ export default function AdminFinance() {
         </div>
       </div>
 
-      {/* Fund Type Tabs */}
-      <Tabs value={activeFund} onValueChange={(value) => setActiveFund(value as FundType)} className="w-full">
-        <TabsList className="grid w-full max-w-md grid-cols-2">
+      {/* View Mode Tabs */}
+      <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as ViewMode)} className="w-full">
+        <TabsList className="grid w-full max-w-lg grid-cols-3">
           <TabsTrigger 
-            value="general" 
+            value="transactions"
             className="data-[state=active]:bg-green-600 data-[state=active]:text-white"
           >
             💰 Kas Umum
           </TabsTrigger>
           <TabsTrigger 
-            value="haul" 
-            className="data-[state=active]:bg-amber-500 data-[state=active]:text-white"
+            value="haul"
+            onClick={() => { setViewMode('transactions'); setActiveFund('haul'); }}
+            className={cn(
+              activeFund === 'haul' && viewMode === 'transactions' && "bg-amber-500 text-white"
+            )}
           >
             🕌 Dana Haul
           </TabsTrigger>
+          <TabsTrigger 
+            value="monthly-donations"
+            className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"
+          >
+            <Calendar className="h-4 w-4 mr-1" />
+            Donasi Rutin
+          </TabsTrigger>
         </TabsList>
       </Tabs>
+
+      {/* Monthly Donation Grid - Separate View */}
+      {viewMode === 'monthly-donations' ? (
+        <MonthlyDonationGrid />
+      ) : (
+        <>
+          {/* Fund Type Sub-Tabs for Transactions */}
+          <Tabs value={activeFund} onValueChange={(value) => setActiveFund(value as FundType)} className="w-full">
+            <TabsList className="grid w-full max-w-xs grid-cols-2">
+              <TabsTrigger 
+                value="general" 
+                className="data-[state=active]:bg-green-600 data-[state=active]:text-white"
+              >
+                Kas Umum
+              </TabsTrigger>
+              <TabsTrigger 
+                value="haul" 
+                className="data-[state=active]:bg-amber-500 data-[state=active]:text-white"
+              >
+                Dana Haul
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
 
       {/* Fund Indicator Banner */}
       <div className={cn(
@@ -1119,6 +1155,8 @@ export default function AdminFinance() {
           )}
         </CardContent>
       </Card>
+        </>
+      )}
     </div>
   );
 }
