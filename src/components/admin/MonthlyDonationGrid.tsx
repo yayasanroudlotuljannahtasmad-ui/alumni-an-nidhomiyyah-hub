@@ -7,18 +7,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Download, Save, Target, Edit2, Check, X, Search } from "lucide-react";
+import { Download, Save, Target, Edit2, Check, X, Search, UserPlus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import * as XLSX from 'xlsx';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 
-interface Alumni {
+interface Donor {
   id: string;
   full_name: string | null;
   monthly_donation_target: number;
+  is_external: boolean; // true for external donors, false for alumni
 }
 
 interface DonationData {
-  [alumniId: string]: {
+  [donorId: string]: {
     [period: string]: number;
   };
 }
@@ -39,24 +42,36 @@ const MONTHS = [
 ];
 
 export default function MonthlyDonationGrid() {
-  const [alumni, setAlumni] = useState<Alumni[]>([]);
+  const [donors, setDonors] = useState<Donor[]>([]);
   const [donationData, setDonationData] = useState<DonationData>({});
   const [loading, setLoading] = useState(true);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
-  const [editingCell, setEditingCell] = useState<{ alumniId: string; month: string } | null>(null);
+  const [editingCell, setEditingCell] = useState<{ donorId: string; month: string; isExternal: boolean } | null>(null);
   const [editValue, setEditValue] = useState("");
-  const [editingTarget, setEditingTarget] = useState<string | null>(null);
+  const [editingTarget, setEditingTarget] = useState<{ id: string; isExternal: boolean } | null>(null);
   const [targetValue, setTargetValue] = useState("");
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  
+  // External donor management
+  const [externalDonorDialogOpen, setExternalDonorDialogOpen] = useState(false);
+  const [newExternalDonor, setNewExternalDonor] = useState({
+    full_name: "",
+    phone: "",
+    monthly_donation_target: "",
+  });
 
-  // Filter alumni based on search query
-  const filteredAlumni = useMemo(() => {
-    if (!searchQuery.trim()) return alumni;
-    return alumni.filter(a => 
-      a.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
+  // Filter donors based on search query
+  const filteredDonors = useMemo(() => {
+    if (!searchQuery.trim()) return donors;
+    return donors.filter(d => 
+      d.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
     );
-  }, [alumni, searchQuery]);
+  }, [donors, searchQuery]);
+
+  // Separate counts
+  const alumniCount = useMemo(() => donors.filter(d => !d.is_external).length, [donors]);
+  const externalCount = useMemo(() => donors.filter(d => d.is_external).length, [donors]);
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => (currentYear - 2 + i).toString());
@@ -73,30 +88,81 @@ export default function MonthlyDonationGrid() {
 
       if (alumniError) throw alumniError;
 
-      // Fetch donations for the selected year
-      const { data: transactionsData, error: txError } = await supabase
+      // Fetch active external donors
+      const { data: externalData, error: externalError } = await supabase
+        .from("external_donors")
+        .select("id, full_name, monthly_donation_target")
+        .eq("is_active", true)
+        .order("full_name");
+
+      if (externalError) throw externalError;
+
+      // Fetch donations for the selected year (alumni)
+      const { data: alumniTransactions, error: txError } = await supabase
         .from("transactions")
         .select("alumni_id, donation_period, nominal")
         .eq("kategori", "Infaq Rutin Bulanan")
         .eq("tipe", "Pemasukan")
-        .like("donation_period", `${selectedYear}-%`);
+        .like("donation_period", `${selectedYear}-%`)
+        .not("alumni_id", "is", null);
 
       if (txError) throw txError;
 
+      // Fetch donations for the selected year (external donors)
+      const { data: externalTransactions, error: extTxError } = await supabase
+        .from("transactions")
+        .select("external_donor_id, donation_period, nominal")
+        .eq("kategori", "Infaq Rutin Bulanan")
+        .eq("tipe", "Pemasukan")
+        .like("donation_period", `${selectedYear}-%`)
+        .not("external_donor_id", "is", null);
+
+      if (extTxError) throw extTxError;
+
       // Build donation data map
       const donations: DonationData = {};
-      transactionsData?.forEach((tx) => {
+      
+      // Alumni donations
+      alumniTransactions?.forEach((tx) => {
         if (tx.alumni_id && tx.donation_period) {
-          if (!donations[tx.alumni_id]) {
-            donations[tx.alumni_id] = {};
+          const key = `alumni_${tx.alumni_id}`;
+          if (!donations[key]) {
+            donations[key] = {};
           }
-          // Sum up in case there are multiple donations for the same period
-          donations[tx.alumni_id][tx.donation_period] = 
-            (donations[tx.alumni_id][tx.donation_period] || 0) + Number(tx.nominal);
+          donations[key][tx.donation_period] = 
+            (donations[key][tx.donation_period] || 0) + Number(tx.nominal);
         }
       });
 
-      setAlumni(alumniData || []);
+      // External donor donations
+      externalTransactions?.forEach((tx) => {
+        if (tx.external_donor_id && tx.donation_period) {
+          const key = `external_${tx.external_donor_id}`;
+          if (!donations[key]) {
+            donations[key] = {};
+          }
+          donations[key][tx.donation_period] = 
+            (donations[key][tx.donation_period] || 0) + Number(tx.nominal);
+        }
+      });
+
+      // Combine alumni and external donors
+      const allDonors: Donor[] = [
+        ...(alumniData || []).map(a => ({
+          id: a.id,
+          full_name: a.full_name,
+          monthly_donation_target: a.monthly_donation_target || 0,
+          is_external: false,
+        })),
+        ...(externalData || []).map(e => ({
+          id: e.id,
+          full_name: e.full_name,
+          monthly_donation_target: e.monthly_donation_target || 0,
+          is_external: true,
+        })),
+      ];
+
+      setDonors(allDonors);
       setDonationData(donations);
     } catch (error) {
       console.error("Error fetching data:", error);
@@ -110,30 +176,38 @@ export default function MonthlyDonationGrid() {
     fetchData();
   }, [fetchData]);
 
-  const handleCellClick = (alumniId: string, month: string) => {
+  const getDonorKey = (donor: Donor) => {
+    return donor.is_external ? `external_${donor.id}` : `alumni_${donor.id}`;
+  };
+
+  const handleCellClick = (donor: Donor, month: string) => {
     const period = `${selectedYear}-${month}`;
-    const currentValue = donationData[alumniId]?.[period] || 0;
-    setEditingCell({ alumniId, month });
+    const key = getDonorKey(donor);
+    const currentValue = donationData[key]?.[period] || 0;
+    setEditingCell({ donorId: donor.id, month, isExternal: donor.is_external });
     setEditValue(currentValue > 0 ? currentValue.toString() : "");
   };
 
   const handleSaveCell = async () => {
     if (!editingCell) return;
 
-    const { alumniId, month } = editingCell;
+    const { donorId, month, isExternal } = editingCell;
     const period = `${selectedYear}-${month}`;
     const nominal = parseFloat(editValue) || 0;
-    const existingValue = donationData[alumniId]?.[period] || 0;
+    const key = isExternal ? `external_${donorId}` : `alumni_${donorId}`;
+    const existingValue = donationData[key]?.[period] || 0;
 
     setSaving(true);
     try {
+      const idField = isExternal ? "external_donor_id" : "alumni_id";
+      
       if (existingValue > 0) {
         // Update or delete existing transaction
         if (nominal > 0) {
           const { error } = await supabase
             .from("transactions")
             .update({ nominal })
-            .eq("alumni_id", alumniId)
+            .eq(idField, donorId)
             .eq("donation_period", period)
             .eq("kategori", "Infaq Rutin Bulanan");
           
@@ -143,7 +217,7 @@ export default function MonthlyDonationGrid() {
           const { error } = await supabase
             .from("transactions")
             .delete()
-            .eq("alumni_id", alumniId)
+            .eq(idField, donorId)
             .eq("donation_period", period)
             .eq("kategori", "Infaq Rutin Bulanan");
           
@@ -151,21 +225,29 @@ export default function MonthlyDonationGrid() {
         }
       } else if (nominal > 0) {
         // Create new transaction
-        const alumniName = alumni.find(a => a.id === alumniId)?.full_name || "Unknown";
+        const donor = donors.find(d => d.id === donorId && d.is_external === isExternal);
+        const donorName = donor?.full_name || "Unknown";
         const monthLabel = MONTHS.find(m => m.key === month)?.label || month;
+        
+        const insertData: Record<string, unknown> = {
+          tanggal_transaksi: new Date().toISOString().split("T")[0],
+          tipe: "Pemasukan",
+          kategori: "Infaq Rutin Bulanan",
+          nominal,
+          keterangan: `Infaq Rutin ${monthLabel} ${selectedYear} - ${donorName}${isExternal ? " (Eksternal)" : ""}`,
+          fund_type: "general",
+          donation_period: period,
+        };
+        
+        if (isExternal) {
+          insertData.external_donor_id = donorId;
+        } else {
+          insertData.alumni_id = donorId;
+        }
         
         const { error } = await supabase
           .from("transactions")
-          .insert({
-            tanggal_transaksi: new Date().toISOString().split("T")[0],
-            tipe: "Pemasukan",
-            kategori: "Infaq Rutin Bulanan",
-            nominal,
-            keterangan: `Infaq Rutin ${monthLabel} ${selectedYear} - ${alumniName}`,
-            alumni_id: alumniId,
-            fund_type: "general",
-            donation_period: period,
-          });
+          .insert([insertData] as any);
 
         if (error) throw error;
       }
@@ -173,8 +255,8 @@ export default function MonthlyDonationGrid() {
       // Update local state
       setDonationData(prev => ({
         ...prev,
-        [alumniId]: {
-          ...(prev[alumniId] || {}),
+        [key]: {
+          ...(prev[key] || {}),
           [period]: nominal,
         },
       }));
@@ -195,25 +277,32 @@ export default function MonthlyDonationGrid() {
     setEditValue("");
   };
 
-  const handleTargetEdit = (alumniId: string, currentTarget: number) => {
-    setEditingTarget(alumniId);
-    setTargetValue(currentTarget > 0 ? currentTarget.toString() : "");
+  const handleTargetEdit = (donor: Donor) => {
+    setEditingTarget({ id: donor.id, isExternal: donor.is_external });
+    setTargetValue(donor.monthly_donation_target > 0 ? donor.monthly_donation_target.toString() : "");
   };
 
-  const handleSaveTarget = async (alumniId: string) => {
+  const handleSaveTarget = async () => {
+    if (!editingTarget) return;
+    
     const target = parseFloat(targetValue) || 0;
+    const { id, isExternal } = editingTarget;
     
     setSaving(true);
     try {
+      const table = isExternal ? "external_donors" : "profiles";
       const { error } = await supabase
-        .from("profiles")
+        .from(table)
         .update({ monthly_donation_target: target })
-        .eq("id", alumniId);
+        .eq("id", id);
 
       if (error) throw error;
 
-      setAlumni(prev => 
-        prev.map(a => a.id === alumniId ? { ...a, monthly_donation_target: target } : a)
+      setDonors(prev => 
+        prev.map(d => (d.id === id && d.is_external === isExternal) 
+          ? { ...d, monthly_donation_target: target } 
+          : d
+        )
       );
       toast.success("Target donasi berhasil disimpan");
     } catch (error) {
@@ -226,20 +315,56 @@ export default function MonthlyDonationGrid() {
     }
   };
 
-  const calculateAlumniTotal = (alumniId: string) => {
-    const alumniDonations = donationData[alumniId] || {};
-    return Object.entries(alumniDonations)
+  const handleAddExternalDonor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!newExternalDonor.full_name.trim()) {
+      toast.error("Nama donatur harus diisi");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from("external_donors")
+        .insert({
+          full_name: newExternalDonor.full_name.trim(),
+          phone: newExternalDonor.phone.trim() || null,
+          monthly_donation_target: parseFloat(newExternalDonor.monthly_donation_target) || 0,
+        });
+
+      if (error) throw error;
+
+      toast.success("Donatur eksternal berhasil ditambahkan");
+      setExternalDonorDialogOpen(false);
+      setNewExternalDonor({ full_name: "", phone: "", monthly_donation_target: "" });
+      fetchData();
+    } catch (error) {
+      console.error("Error adding external donor:", error);
+      toast.error("Gagal menambahkan donatur eksternal");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const calculateDonorTotal = (donor: Donor) => {
+    const key = getDonorKey(donor);
+    const donorDonations = donationData[key] || {};
+    return Object.entries(donorDonations)
       .filter(([period]) => period.startsWith(selectedYear))
       .reduce((sum, [, val]) => sum + val, 0);
   };
 
   const calculateMonthTotal = (month: string) => {
     const period = `${selectedYear}-${month}`;
-    return alumni.reduce((sum, a) => sum + (donationData[a.id]?.[period] || 0), 0);
+    return donors.reduce((sum, d) => {
+      const key = getDonorKey(d);
+      return sum + (donationData[key]?.[period] || 0);
+    }, 0);
   };
 
   const calculateGrandTotal = () => {
-    return alumni.reduce((sum, a) => sum + calculateAlumniTotal(a.id), 0);
+    return donors.reduce((sum, d) => sum + calculateDonorTotal(d), 0);
   };
 
   const formatCurrency = (amount: number) => {
@@ -248,25 +373,28 @@ export default function MonthlyDonationGrid() {
   };
 
   const exportToExcel = () => {
-    const exportData = alumni.map(a => {
+    const exportData = donors.map(d => {
+      const key = getDonorKey(d);
       const row: Record<string, string | number> = {
-        "Nama": a.full_name || "Unknown",
-        "Target": a.monthly_donation_target || 0,
+        "Nama": d.full_name || "Unknown",
+        "Tipe": d.is_external ? "Eksternal" : "Alumni",
+        "Target": d.monthly_donation_target || 0,
       };
       
       MONTHS.forEach(m => {
         const period = `${selectedYear}-${m.key}`;
-        row[m.label] = donationData[a.id]?.[period] || 0;
+        row[m.label] = donationData[key]?.[period] || 0;
       });
       
-      row["Total"] = calculateAlumniTotal(a.id);
+      row["Total"] = calculateDonorTotal(d);
       return row;
     });
 
     // Add totals row
     const totalsRow: Record<string, string | number> = {
       "Nama": "TOTAL",
-      "Target": alumni.reduce((sum, a) => sum + (a.monthly_donation_target || 0), 0),
+      "Tipe": "",
+      "Target": donors.reduce((sum, d) => sum + (d.monthly_donation_target || 0), 0),
     };
     MONTHS.forEach(m => {
       totalsRow[m.label] = calculateMonthTotal(m.key);
@@ -294,7 +422,7 @@ export default function MonthlyDonationGrid() {
     <div className="space-y-6">
       {/* Header Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <Select value={selectedYear} onValueChange={setSelectedYear}>
             <SelectTrigger className="w-32">
               <SelectValue />
@@ -306,27 +434,86 @@ export default function MonthlyDonationGrid() {
             </SelectContent>
           </Select>
           <Badge variant="secondary" className="text-sm">
-            {alumni.length} Alumni Terverifikasi
+            <Users className="h-3 w-3 mr-1" />
+            {alumniCount} Alumni
+          </Badge>
+          <Badge variant="outline" className="text-sm border-orange-500 text-orange-600">
+            <UserPlus className="h-3 w-3 mr-1" />
+            {externalCount} Eksternal
           </Badge>
         </div>
-        <Button variant="outline" onClick={exportToExcel}>
-          <Download className="h-4 w-4 mr-2" />
-          Export Excel
-        </Button>
+        <div className="flex gap-2">
+          <Dialog open={externalDonorDialogOpen} onOpenChange={setExternalDonorDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm">
+                <UserPlus className="h-4 w-4 mr-2" />
+                Tambah Donatur Eksternal
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Tambah Donatur Eksternal</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleAddExternalDonor} className="space-y-4">
+                <div>
+                  <Label htmlFor="ext-name">Nama Lengkap *</Label>
+                  <Input
+                    id="ext-name"
+                    value={newExternalDonor.full_name}
+                    onChange={(e) => setNewExternalDonor(prev => ({ ...prev, full_name: e.target.value }))}
+                    placeholder="Nama donatur"
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="ext-phone">No. Telepon</Label>
+                  <Input
+                    id="ext-phone"
+                    value={newExternalDonor.phone}
+                    onChange={(e) => setNewExternalDonor(prev => ({ ...prev, phone: e.target.value }))}
+                    placeholder="08xxxxxxxxxx"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="ext-target">Target Donasi Bulanan (Rp)</Label>
+                  <Input
+                    id="ext-target"
+                    type="number"
+                    value={newExternalDonor.monthly_donation_target}
+                    onChange={(e) => setNewExternalDonor(prev => ({ ...prev, monthly_donation_target: e.target.value }))}
+                    placeholder="0"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="outline" onClick={() => setExternalDonorDialogOpen(false)}>
+                    Batal
+                  </Button>
+                  <Button type="submit" disabled={saving}>
+                    {saving ? "Menyimpan..." : "Simpan"}
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+          <Button variant="outline" onClick={exportToExcel}>
+            <Download className="h-4 w-4 mr-2" />
+            Export Excel
+          </Button>
+        </div>
       </div>
 
       {/* Search Input */}
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Cari nama alumni..."
+          placeholder="Cari nama donatur..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-9"
         />
         {searchQuery && (
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-            {filteredAlumni.length} hasil
+            {filteredDonors.length} hasil
           </span>
         )}
       </div>
@@ -339,7 +526,7 @@ export default function MonthlyDonationGrid() {
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">
-              Rp {formatCurrency(alumni.reduce((sum, a) => sum + (a.monthly_donation_target || 0), 0))}
+              Rp {formatCurrency(donors.reduce((sum, d) => sum + (d.monthly_donation_target || 0), 0))}
             </p>
           </CardContent>
         </Card>
@@ -369,7 +556,7 @@ export default function MonthlyDonationGrid() {
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">
-              {alumni.filter(a => calculateAlumniTotal(a.id) > 0).length} / {alumni.length}
+              {donors.filter(d => calculateDonorTotal(d) > 0).length} / {donors.length}
             </p>
           </CardContent>
         </Card>
@@ -403,21 +590,30 @@ export default function MonthlyDonationGrid() {
             </tr>
           </thead>
           <tbody>
-            {filteredAlumni.map((a, idx) => {
-              const total = calculateAlumniTotal(a.id);
-              const targetMet = total >= (a.monthly_donation_target * 12);
+            {filteredDonors.map((d, idx) => {
+              const total = calculateDonorTotal(d);
+              const targetMet = total >= (d.monthly_donation_target * 12);
               const rowBg = idx % 2 === 0 ? "bg-muted/10" : "bg-background";
+              const donorKey = getDonorKey(d);
+              const isEditingThisTarget = editingTarget?.id === d.id && editingTarget?.isExternal === d.is_external;
               
               return (
-                <tr key={a.id} className={cn("hover:bg-muted/30", rowBg)}>
+                <tr key={donorKey} className={cn("hover:bg-muted/30", rowBg)}>
                   <td className={cn(
                     "p-3 border-b font-medium sticky left-0 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]",
                     idx % 2 === 0 ? "bg-muted/10" : "bg-background"
                   )}>
-                    {a.full_name || "Unknown"}
+                    <div className="flex items-center gap-2">
+                      {d.full_name || "Unknown"}
+                      {d.is_external && (
+                        <Badge variant="outline" className="text-xs border-orange-500 text-orange-600">
+                          Eksternal
+                        </Badge>
+                      )}
+                    </div>
                   </td>
                   <td className="p-2 border-b text-right">
-                    {editingTarget === a.id ? (
+                    {isEditingThisTarget ? (
                       <div className="flex items-center gap-1 justify-end">
                         <Input
                           type="number"
@@ -431,7 +627,7 @@ export default function MonthlyDonationGrid() {
                           size="icon" 
                           variant="ghost" 
                           className="h-7 w-7" 
-                          onClick={() => handleSaveTarget(a.id)}
+                          onClick={handleSaveTarget}
                           disabled={saving}
                         >
                           <Check className="h-4 w-4 text-green-600" />
@@ -448,13 +644,13 @@ export default function MonthlyDonationGrid() {
                     ) : (
                       <div className="flex items-center gap-1 justify-end group">
                         <span className="text-muted-foreground">
-                          {formatCurrency(a.monthly_donation_target || 0)}
+                          {formatCurrency(d.monthly_donation_target || 0)}
                         </span>
                         <Button
                           size="icon"
                           variant="ghost"
                           className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                          onClick={() => handleTargetEdit(a.id, a.monthly_donation_target || 0)}
+                          onClick={() => handleTargetEdit(d)}
                         >
                           <Edit2 className="h-3 w-3" />
                         </Button>
@@ -463,9 +659,9 @@ export default function MonthlyDonationGrid() {
                   </td>
                   {MONTHS.map(m => {
                     const period = `${selectedYear}-${m.key}`;
-                    const value = donationData[a.id]?.[period] || 0;
-                    const isEditing = editingCell?.alumniId === a.id && editingCell?.month === m.key;
-                    const target = a.monthly_donation_target || 0;
+                    const value = donationData[donorKey]?.[period] || 0;
+                    const isEditing = editingCell?.donorId === d.id && editingCell?.month === m.key && editingCell?.isExternal === d.is_external;
+                    const target = d.monthly_donation_target || 0;
                     const isPaid = value > 0;
                     const meetsTarget = value >= target && target > 0;
 
@@ -478,7 +674,7 @@ export default function MonthlyDonationGrid() {
                           isPaid && !meetsTarget && target > 0 && "bg-yellow-100 dark:bg-yellow-950/30",
                           !isPaid && "hover:bg-muted/50"
                         )}
-                        onClick={() => !isEditing && handleCellClick(a.id, m.key)}
+                        onClick={() => !isEditing && handleCellClick(d, m.key)}
                       >
                         {isEditing ? (
                           <div className="flex items-center gap-1">
@@ -537,7 +733,7 @@ export default function MonthlyDonationGrid() {
             <tr>
               <td className="p-3 sticky left-0 bg-muted/50 z-10">TOTAL</td>
               <td className="p-3 text-right">
-                {formatCurrency(alumni.reduce((sum, a) => sum + (a.monthly_donation_target || 0), 0))}
+                {formatCurrency(donors.reduce((sum, d) => sum + (d.monthly_donation_target || 0), 0))}
               </td>
               {MONTHS.map(m => (
                 <td key={m.key} className="p-3 text-center">

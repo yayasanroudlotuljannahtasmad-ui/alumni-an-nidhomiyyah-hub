@@ -177,6 +177,39 @@ export type Database = {
           },
         ]
       }
+      external_donors: {
+        Row: {
+          address: string | null
+          created_at: string | null
+          full_name: string
+          id: string
+          is_active: boolean | null
+          monthly_donation_target: number | null
+          phone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string | null
+          full_name: string
+          id?: string
+          is_active?: boolean | null
+          monthly_donation_target?: number | null
+          phone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string | null
+          full_name?: string
+          id?: string
+          is_active?: boolean | null
+          monthly_donation_target?: number | null
+          phone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       financial_records: {
         Row: {
           amount: number
@@ -376,6 +409,7 @@ export type Database = {
           alumni_id: string | null
           created_at: string
           donation_period: string | null
+          external_donor_id: string | null
           fund_type: string
           id: string
           kategori: string
@@ -389,6 +423,7 @@ export type Database = {
           alumni_id?: string | null
           created_at?: string
           donation_period?: string | null
+          external_donor_id?: string | null
           fund_type?: string
           id?: string
           kategori: string
@@ -402,6 +437,7 @@ export type Database = {
           alumni_id?: string | null
           created_at?: string
           donation_period?: string | null
+          external_donor_id?: string | null
           fund_type?: string
           id?: string
           kategori?: string
@@ -417,6 +453,13 @@ export type Database = {
             columns: ["alumni_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_external_donor_id_fkey"
+            columns: ["external_donor_id"]
+            isOneToOne: false
+            referencedRelation: "external_donors"
             referencedColumns: ["id"]
           },
         ]
