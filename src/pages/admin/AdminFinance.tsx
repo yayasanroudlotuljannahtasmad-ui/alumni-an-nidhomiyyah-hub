@@ -27,13 +27,22 @@ interface Transaction {
   nominal: number;
   keterangan: string;
   alumni_id: string | null;
+  external_donor_id: string | null;
   fund_type: string;
   profiles?: {
+    full_name: string | null;
+  } | null;
+  external_donors?: {
     full_name: string | null;
   } | null;
 }
 
 interface AlumniOption {
+  id: string;
+  full_name: string | null;
+}
+
+interface ExternalDonorOption {
   id: string;
   full_name: string | null;
 }
@@ -45,14 +54,32 @@ interface AlumniComboboxProps {
   onSelect: (alumniId: string, alumniName: string) => void;
 }
 
-function AlumniCombobox({ alumniList, value, onSelect }: AlumniComboboxProps) {
+// Donor Combobox Component (combined Alumni + External)
+interface DonorComboboxProps {
+  alumniList: AlumniOption[];
+  externalDonorList: ExternalDonorOption[];
+  value: string; // format: "alumni_ID" or "external_ID" or ""
+  onSelect: (donorId: string, donorName: string, isExternal: boolean) => void;
+}
+
+function DonorCombobox({ alumniList, externalDonorList, value, onSelect }: DonorComboboxProps) {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const selectedAlumni = alumniList.find(a => a.id === value);
+  // Parse value to determine type
+  const isExternalSelected = value.startsWith("external_");
+  const selectedId = value.replace(/^(alumni_|external_)/, "");
+  
+  const selectedDonor = isExternalSelected 
+    ? externalDonorList.find(e => e.id === selectedId)
+    : alumniList.find(a => a.id === selectedId);
 
   const filteredAlumni = alumniList.filter(alumni =>
     alumni.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const filteredExternal = externalDonorList.filter(donor =>
+    donor.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -64,51 +91,91 @@ function AlumniCombobox({ alumniList, value, onSelect }: AlumniComboboxProps) {
           aria-expanded={open}
           className="w-full justify-between"
         >
-          {selectedAlumni?.full_name || "Pilih alumni..."}
+          <span className="flex items-center gap-2">
+            {selectedDonor?.full_name || "Pilih donatur..."}
+            {isExternalSelected && selectedDonor && (
+              <Badge variant="outline" className="text-xs border-orange-500 text-orange-600">Eksternal</Badge>
+            )}
+          </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-full p-0 bg-background z-[100]" align="start">
         <Command>
           <CommandInput 
-            placeholder="Cari nama alumni..." 
+            placeholder="Cari nama donatur..." 
             value={searchQuery}
             onValueChange={setSearchQuery}
           />
           <CommandList>
             <CommandEmpty>Tidak ditemukan.</CommandEmpty>
-            <CommandGroup>
-              {value && (
+            
+            {/* Clear option */}
+            {value && (
+              <CommandGroup>
                 <CommandItem
                   value=""
                   onSelect={() => {
-                    onSelect("", "");
+                    onSelect("", "", false);
                     setOpen(false);
                   }}
                 >
                   <Check className={cn("mr-2 h-4 w-4", !value && "opacity-0")} />
                   Transaksi Umum (Kosongkan)
                 </CommandItem>
-              )}
-              {filteredAlumni.map((alumni) => (
-                <CommandItem
-                  key={alumni.id}
-                  value={alumni.full_name || ""}
-                  onSelect={() => {
-                    onSelect(alumni.id, alumni.full_name || "");
-                    setOpen(false);
-                  }}
-                >
-                  <Check
-                    className={cn(
-                      "mr-2 h-4 w-4",
-                      value === alumni.id ? "opacity-100" : "opacity-0"
-                    )}
-                  />
-                  {alumni.full_name || "Nama tidak tersedia"}
-                </CommandItem>
-              ))}
-            </CommandGroup>
+              </CommandGroup>
+            )}
+
+            {/* Alumni Group */}
+            {filteredAlumni.length > 0 && (
+              <CommandGroup heading="Alumni">
+                {filteredAlumni.map((alumni) => (
+                  <CommandItem
+                    key={`alumni_${alumni.id}`}
+                    value={`alumni_${alumni.full_name || ""}`}
+                    onSelect={() => {
+                      onSelect(`alumni_${alumni.id}`, alumni.full_name || "", false);
+                      setOpen(false);
+                    }}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 h-4 w-4",
+                        value === `alumni_${alumni.id}` ? "opacity-100" : "opacity-0"
+                      )}
+                    />
+                    {alumni.full_name || "Nama tidak tersedia"}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+
+            {/* External Donors Group */}
+            {filteredExternal.length > 0 && (
+              <CommandGroup heading="Donatur Eksternal">
+                {filteredExternal.map((donor) => (
+                  <CommandItem
+                    key={`external_${donor.id}`}
+                    value={`external_${donor.full_name || ""}`}
+                    onSelect={() => {
+                      onSelect(`external_${donor.id}`, donor.full_name || "", true);
+                      setOpen(false);
+                    }}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 h-4 w-4",
+                        value === `external_${donor.id}` ? "opacity-100" : "opacity-0"
+                      )}
+                    />
+                    <span className="flex items-center gap-2">
+                      {donor.full_name || "Nama tidak tersedia"}
+                      <Badge variant="outline" className="text-xs border-orange-500 text-orange-600">Eksternal</Badge>
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>
@@ -123,6 +190,7 @@ export default function AdminFinance() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [filteredTransactions, setFilteredTransactions] = useState<Transaction[]>([]);
   const [alumniList, setAlumniList] = useState<AlumniOption[]>([]);
+  const [externalDonorList, setExternalDonorList] = useState<ExternalDonorOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
@@ -140,7 +208,7 @@ export default function AdminFinance() {
     kategori: "",
     nominal: "",
     keterangan: "",
-    alumni_id: "none",
+    donor_id: "none", // format: "alumni_ID" or "external_ID" or "none"
     fund_type: "general" as FundType,
     donation_month: (new Date().getMonth() + 1).toString().padStart(2, '0'),
     donation_year: new Date().getFullYear().toString(),
@@ -191,18 +259,21 @@ export default function AdminFinance() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch transactions with alumni names
+      // Fetch transactions with alumni and external donor names
       const { data: transactionsData } = await supabase
         .from("transactions")
         .select(`
           *,
           profiles:alumni_id (
             full_name
+          ),
+          external_donors:external_donor_id (
+            full_name
           )
         `)
         .order("tanggal_transaksi", { ascending: false });
 
-      setTransactions(transactionsData || []);
+      setTransactions((transactionsData || []) as Transaction[]);
 
       // Fetch alumni list for dropdown
       const { data: alumniData } = await supabase
@@ -212,6 +283,15 @@ export default function AdminFinance() {
         .order("full_name");
 
       setAlumniList(alumniData || []);
+
+      // Fetch external donors for dropdown
+      const { data: externalData } = await supabase
+        .from("external_donors")
+        .select("id, full_name")
+        .eq("is_active", true)
+        .order("full_name");
+
+      setExternalDonorList(externalData || []);
     } catch (error) {
       console.error("Error fetching data:", error);
       toast.error("Gagal memuat data");
@@ -268,6 +348,18 @@ export default function AdminFinance() {
         ? `${formData.donation_year}-${formData.donation_month}` 
         : null;
 
+      // Parse donor_id to get alumni_id or external_donor_id
+      let alumniId: string | null = null;
+      let externalDonorId: string | null = null;
+      
+      if (formData.donor_id !== "none" && formData.donor_id) {
+        if (formData.donor_id.startsWith("external_")) {
+          externalDonorId = formData.donor_id.replace("external_", "");
+        } else if (formData.donor_id.startsWith("alumni_")) {
+          alumniId = formData.donor_id.replace("alumni_", "");
+        }
+      }
+
       if (editMode && editingTransaction) {
         const oldNominal = editingTransaction.nominal;
         const newNominal = parseFloat(formData.nominal);
@@ -281,7 +373,8 @@ export default function AdminFinance() {
             kategori: formData.kategori,
             nominal: newNominal,
             keterangan: formData.keterangan,
-            alumni_id: formData.alumni_id === "none" ? null : formData.alumni_id,
+            alumni_id: alumniId,
+            external_donor_id: externalDonorId,
             fund_type: formData.fund_type,
             donation_period: donationPeriod,
           })
@@ -317,7 +410,8 @@ export default function AdminFinance() {
           kategori: formData.kategori,
           nominal: parseFloat(formData.nominal),
           keterangan: formData.keterangan,
-          alumni_id: formData.alumni_id === "none" ? null : formData.alumni_id,
+          alumni_id: alumniId,
+          external_donor_id: externalDonorId,
           fund_type: formData.fund_type,
           donation_period: donationPeriod,
         });
@@ -351,7 +445,7 @@ export default function AdminFinance() {
       kategori: "",
       nominal: "",
       keterangan: "",
-      alumni_id: "none",
+      donor_id: "none",
       fund_type: activeFund,
       donation_month: (new Date().getMonth() + 1).toString().padStart(2, '0'),
       donation_year: new Date().getFullYear().toString(),
@@ -372,6 +466,14 @@ export default function AdminFinance() {
       donationYear = year;
       donationMonth = month;
     }
+
+    // Determine donor_id format
+    let donorId = "none";
+    if (transaction.alumni_id) {
+      donorId = `alumni_${transaction.alumni_id}`;
+    } else if (transaction.external_donor_id) {
+      donorId = `external_${transaction.external_donor_id}`;
+    }
     
     setFormData({
       tanggal_transaksi: transaction.tanggal_transaksi,
@@ -379,7 +481,7 @@ export default function AdminFinance() {
       kategori: transaction.kategori,
       nominal: transaction.nominal.toString(),
       keterangan: transaction.keterangan,
-      alumni_id: transaction.alumni_id || "none",
+      donor_id: donorId,
       fund_type: (transaction.fund_type || 'general') as FundType,
       donation_month: donationMonth,
       donation_year: donationYear,
@@ -417,16 +519,29 @@ export default function AdminFinance() {
 
   const exportToExcel = () => {
     const fundLabel = activeFund === 'general' ? 'Kas_Umum' : 'Dana_Haul';
-    const exportData = filteredTransactions.map(t => ({
-      Tanggal: new Date(t.tanggal_transaksi).toLocaleDateString("id-ID"),
-      Tipe: t.tipe,
-      Kategori: t.kategori,
-      "Nama Alumni": t.profiles?.full_name || "Umum",
-      Keterangan: t.keterangan,
-      "Sumber Dana": t.fund_type === 'general' ? 'Kas Umum' : 'Dana Haul',
-      Pemasukan: t.tipe === "Pemasukan" ? t.nominal : 0,
-      Pengeluaran: t.tipe === "Pengeluaran" ? t.nominal : 0,
-    }));
+    const exportData = filteredTransactions.map(t => {
+      let donorName = "Umum";
+      let donorType = "";
+      if (t.profiles?.full_name) {
+        donorName = t.profiles.full_name;
+        donorType = "Alumni";
+      } else if (t.external_donors?.full_name) {
+        donorName = t.external_donors.full_name;
+        donorType = "Eksternal";
+      }
+      
+      return {
+        Tanggal: new Date(t.tanggal_transaksi).toLocaleDateString("id-ID"),
+        Tipe: t.tipe,
+        Kategori: t.kategori,
+        "Nama Donatur": donorName,
+        "Tipe Donatur": donorType,
+        Keterangan: t.keterangan,
+        "Sumber Dana": t.fund_type === 'general' ? 'Kas Umum' : 'Dana Haul',
+        Pemasukan: t.tipe === "Pemasukan" ? t.nominal : 0,
+        Pengeluaran: t.tipe === "Pengeluaran" ? t.nominal : 0,
+      };
+    });
 
     const ws = XLSX.utils.json_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
@@ -652,13 +767,14 @@ export default function AdminFinance() {
                           </div>
                           
                           <div className="md:col-span-5">
-                            <Label className="text-xs">Alumni</Label>
-                            <AlumniCombobox
+                            <Label className="text-xs">Donatur</Label>
+                            <DonorCombobox
                               alumniList={alumniList}
+                              externalDonorList={externalDonorList}
                               value={row.alumni_id}
-                              onSelect={(alumniId, alumniName) => {
-                                updateBulkRow(row.id, "alumni_id", alumniId);
-                                updateBulkRow(row.id, "alumni_name", alumniName);
+                              onSelect={(donorId, donorName) => {
+                                updateBulkRow(row.id, "alumni_id", donorId);
+                                updateBulkRow(row.id, "alumni_name", donorName);
                               }}
                             />
                           </div>
@@ -745,9 +861,9 @@ export default function AdminFinance() {
                   <Select
                     value={formData.tipe}
                     onValueChange={(value) => {
-                      // Reset alumni_id ketika tipe berubah ke Pengeluaran
+                      // Reset donor_id ketika tipe berubah ke Pengeluaran
                       if (value === "Pengeluaran") {
-                        setFormData({ ...formData, tipe: value, alumni_id: "none" });
+                        setFormData({ ...formData, tipe: value, donor_id: "none" });
                       } else {
                         setFormData({ ...formData, tipe: value });
                       }
@@ -886,19 +1002,20 @@ export default function AdminFinance() {
                   />
                 </div>
 
-                {/* Conditional: Field Alumni hanya muncul untuk Pemasukan */}
+                {/* Conditional: Field Donatur hanya muncul untuk Pemasukan */}
                 {formData.tipe === "Pemasukan" && (
                   <div>
-                    <Label htmlFor="alumni_id">Pilih Alumni (Opsional)</Label>
-                    <AlumniCombobox
+                    <Label htmlFor="donor_id">Pilih Donatur (Opsional)</Label>
+                    <DonorCombobox
                       alumniList={alumniList}
-                      value={formData.alumni_id === "none" ? "" : formData.alumni_id}
-                      onSelect={(alumniId) => {
-                        setFormData({ ...formData, alumni_id: alumniId || "none" });
+                      externalDonorList={externalDonorList}
+                      value={formData.donor_id === "none" ? "" : formData.donor_id}
+                      onSelect={(donorId) => {
+                        setFormData({ ...formData, donor_id: donorId || "none" });
                       }}
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Kosongkan jika transaksi bersifat umum
+                      Pilih alumni atau donatur eksternal. Kosongkan jika transaksi bersifat umum.
                     </p>
                   </div>
                 )}
@@ -1108,7 +1225,7 @@ export default function AdminFinance() {
                     <TableRow>
                       <TableHead>Tanggal</TableHead>
                       <TableHead>Keterangan</TableHead>
-                      <TableHead>Nama Alumni</TableHead>
+                      <TableHead>Nama Donatur</TableHead>
                       <TableHead>Kategori</TableHead>
                       <TableHead className="text-right">Pemasukan</TableHead>
                       <TableHead className="text-right">Pengeluaran</TableHead>
@@ -1125,7 +1242,14 @@ export default function AdminFinance() {
                           {transaction.keterangan}
                         </TableCell>
                         <TableCell>
-                          {transaction.profiles?.full_name || (
+                          {transaction.profiles?.full_name ? (
+                            transaction.profiles.full_name
+                          ) : transaction.external_donors?.full_name ? (
+                            <span className="flex items-center gap-1">
+                              {transaction.external_donors.full_name}
+                              <Badge variant="outline" className="text-xs border-orange-500 text-orange-600">Eksternal</Badge>
+                            </span>
+                          ) : (
                             <Badge variant="secondary">Umum</Badge>
                           )}
                         </TableCell>
@@ -1191,6 +1315,12 @@ export default function AdminFinance() {
                       {transaction.profiles?.full_name && (
                         <p className="text-xs text-muted-foreground">
                           Alumni: {transaction.profiles.full_name}
+                        </p>
+                      )}
+                      {transaction.external_donors?.full_name && (
+                        <p className="text-xs text-muted-foreground flex items-center gap-1">
+                          Donatur: {transaction.external_donors.full_name}
+                          <Badge variant="outline" className="text-xs border-orange-500 text-orange-600">Eksternal</Badge>
                         </p>
                       )}
                       <div className="flex justify-end gap-2 pt-2 border-t">
