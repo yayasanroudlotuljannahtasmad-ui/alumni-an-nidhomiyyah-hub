@@ -1,1 +1,4 @@
 project_id = "vvptpkcgjqnglgwiojqm"
+
+[functions.og-meta]
+verify_jwt = false

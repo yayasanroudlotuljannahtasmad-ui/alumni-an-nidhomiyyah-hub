@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +16,25 @@ interface Article {
   category: string;
   author_name: string | null;
   created_at: string;
+}
+
+// Helper function to strip HTML and create excerpt
+function stripHtml(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function truncate(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  return text.substring(0, maxLength - 3) + "...";
 }
 
 const ArticleDetail = () => {
@@ -61,10 +81,56 @@ const ArticleDetail = () => {
     return labels[category] || category;
   };
 
+  // Generate SEO meta data
+  const seoData = useMemo(() => {
+    if (!article) return null;
+    
+    const description = truncate(stripHtml(article.content), 160);
+    const siteUrl = "https://kasantuban.org";
+    const articleUrl = `${siteUrl}/berita/${article.id}`;
+    const imageUrl = article.image_url || `${siteUrl}/hero-og.jpg`;
+    const siteName = "Keluarga Alumni Santri An-Nidhomiyyah";
+    
+    return {
+      title: `${article.title} - ${siteName}`,
+      description,
+      url: articleUrl,
+      image: imageUrl,
+      siteName,
+      author: article.author_name || siteName,
+      publishedTime: article.created_at,
+    };
+  }, [article]);
+
   if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Navbar />
+  return (
+    <div className="min-h-screen flex flex-col">
+      {seoData && (
+        <Helmet>
+          <title>{seoData.title}</title>
+          <meta name="title" content={seoData.title} />
+          <meta name="description" content={seoData.description} />
+          <meta name="author" content={seoData.author} />
+          
+          {/* Open Graph / Facebook */}
+          <meta property="og:type" content="article" />
+          <meta property="og:url" content={seoData.url} />
+          <meta property="og:title" content={article?.title} />
+          <meta property="og:description" content={seoData.description} />
+          <meta property="og:image" content={seoData.image} />
+          <meta property="og:site_name" content={seoData.siteName} />
+          <meta property="article:published_time" content={seoData.publishedTime} />
+          <meta property="article:author" content={seoData.author} />
+          
+          {/* Twitter */}
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:url" content={seoData.url} />
+          <meta name="twitter:title" content={article?.title} />
+          <meta name="twitter:description" content={seoData.description} />
+          <meta name="twitter:image" content={seoData.image} />
+        </Helmet>
+      )}
+      <Navbar />
         <main className="flex-1 py-12">
           <div className="container mx-auto px-4 max-w-4xl">
             <Skeleton className="h-8 w-32 mb-6" />
