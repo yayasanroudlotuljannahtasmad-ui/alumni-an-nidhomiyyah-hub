@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -117,6 +118,35 @@ const SellerStorefront = () => {
     return null;
   };
 
+  // Generate SEO meta data
+  const seoData = useMemo(() => {
+    if (!seller) return null;
+    
+    const siteUrl = "https://kasantuban.org";
+    const siteName = "Keluarga Alumni Santri An-Nidhomiyyah";
+    const sellerUrl = `${siteUrl}/marketplace/seller/${seller.id}`;
+    const imageUrl = seller.avatar_url || `${siteUrl}/hero-og.jpg`;
+    const sellerName = seller.full_name || "Alumni";
+    
+    let description = `Toko ${sellerName} di Marketplace Alumni KASAN`;
+    if (seller.tahun_masuk) {
+      description += ` - Angkatan ${seller.tahun_masuk}`;
+      if (seller.tahun_keluar) {
+        description += `-${seller.tahun_keluar}`;
+      }
+    }
+    description += `. ${products.length} produk tersedia.`;
+    
+    return {
+      title: `Toko ${sellerName} - ${siteName}`,
+      description,
+      url: sellerUrl,
+      image: imageUrl,
+      siteName,
+      sellerName,
+    };
+  }, [seller, products.length]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
@@ -164,6 +194,28 @@ const SellerStorefront = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      {seoData && (
+        <Helmet>
+          <title>{seoData.title}</title>
+          <meta name="title" content={seoData.title} />
+          <meta name="description" content={seoData.description} />
+          
+          {/* Open Graph / Facebook */}
+          <meta property="og:type" content="profile" />
+          <meta property="og:url" content={seoData.url} />
+          <meta property="og:title" content={seoData.title} />
+          <meta property="og:description" content={seoData.description} />
+          <meta property="og:image" content={seoData.image} />
+          <meta property="og:site_name" content={seoData.siteName} />
+          
+          {/* Twitter */}
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:url" content={seoData.url} />
+          <meta name="twitter:title" content={seoData.title} />
+          <meta name="twitter:description" content={seoData.description} />
+          <meta name="twitter:image" content={seoData.image} />
+        </Helmet>
+      )}
       <Navbar />
       
       <main className="container mx-auto px-4 py-8">
