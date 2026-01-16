@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -43,12 +44,51 @@ interface Product {
   product_images: { id: string; image_url: string; display_order: number }[];
 }
 
+// Helper function to strip HTML
+function stripHtml(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function truncate(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  return text.substring(0, maxLength - 3) + "...";
+}
+
 const MarketplaceDetail = () => {
   const { id } = useParams<{ id: string }>();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [otherProducts, setOtherProducts] = useState<Product[]>([]);
+
+  // Generate SEO meta data
+  const seoData = useMemo(() => {
+    if (!product) return null;
+    
+    const sortedImages = product.product_images?.sort((a, b) => a.display_order - b.display_order) || [];
+    const siteUrl = "https://kasantuban.org";
+    const siteName = "Keluarga Alumni Santri An-Nidhomiyyah";
+    const productUrl = `${siteUrl}/marketplace/${product.id}`;
+    const imageUrl = sortedImages[0]?.image_url || `${siteUrl}/hero-og.jpg`;
+    const sellerName = product.profiles?.full_name || "Alumni";
+    
+    let description = product.description 
+      ? truncate(stripHtml(product.description), 160)
+      : `${product.is_free ? "GRATIS" : `Rp ${product.price?.toLocaleString("id-ID")}`} - ${product.category}`;
+    
+    return {
+      title: `${product.title} - ${siteName}`,
+      description,
+      url: productUrl,
+      image: imageUrl,
+      siteName,
+      seller: sellerName,
+    };
+  }, [product]);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -174,6 +214,29 @@ const MarketplaceDetail = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      {seoData && (
+        <Helmet>
+          <title>{seoData.title}</title>
+          <meta name="title" content={seoData.title} />
+          <meta name="description" content={seoData.description} />
+          <meta name="author" content={seoData.seller} />
+          
+          {/* Open Graph / Facebook */}
+          <meta property="og:type" content="product" />
+          <meta property="og:url" content={seoData.url} />
+          <meta property="og:title" content={product?.title} />
+          <meta property="og:description" content={seoData.description} />
+          <meta property="og:image" content={seoData.image} />
+          <meta property="og:site_name" content={seoData.siteName} />
+          
+          {/* Twitter */}
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:url" content={seoData.url} />
+          <meta name="twitter:title" content={product?.title} />
+          <meta name="twitter:description" content={seoData.description} />
+          <meta name="twitter:image" content={seoData.image} />
+        </Helmet>
+      )}
       <Navbar />
       <main className="flex-1">
         <div className="container mx-auto px-4 py-6 md:py-8">
