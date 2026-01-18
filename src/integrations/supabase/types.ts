@@ -517,6 +517,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_organization_balance: {
+        Args: never
+        Returns: {
+          general_balance: number
+          haul_balance: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

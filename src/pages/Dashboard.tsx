@@ -109,31 +109,17 @@ const Dashboard = () => {
 
   const fetchFinancialBalance = async () => {
     try {
-      // Fetch all transactions for organization balance
-      const { data: records } = await supabase
-        .from('transactions')
-        .select('tipe, nominal, fund_type');
+      // Use database function to get organization balance (bypasses RLS)
+      const { data, error } = await supabase.rpc('get_organization_balance');
 
-      if (records) {
-        // Calculate Kas Umum balance
-        const generalBal = records
-          .filter(r => r.fund_type === 'general' || !r.fund_type) // Include legacy data
-          .reduce((acc, record) => {
-            return record.tipe === 'Pemasukan' 
-              ? acc + Number(record.nominal)
-              : acc - Number(record.nominal);
-          }, 0);
-        setGeneralBalance(generalBal);
+      if (error) {
+        console.error('Error fetching balance:', error);
+        return;
+      }
 
-        // Calculate Dana Haul balance
-        const haulBal = records
-          .filter(r => r.fund_type === 'haul')
-          .reduce((acc, record) => {
-            return record.tipe === 'Pemasukan' 
-              ? acc + Number(record.nominal)
-              : acc - Number(record.nominal);
-          }, 0);
-        setHaulBalance(haulBal);
+      if (data && data.length > 0) {
+        setGeneralBalance(Number(data[0].general_balance) || 0);
+        setHaulBalance(Number(data[0].haul_balance) || 0);
       }
     } catch (error) {
       console.error('Error fetching financial balance:', error);
