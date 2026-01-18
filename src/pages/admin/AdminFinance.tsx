@@ -220,6 +220,7 @@ export default function AdminFinance() {
     endDate: "",
     alumniId: "all",
     alumniSearch: "",
+    transactionType: "all", // "all" | "Pemasukan" | "Pengeluaran"
   });
 
   // Bulk insert state
@@ -312,6 +313,11 @@ export default function AdminFinance() {
     }
     if (filters.endDate) {
       filtered = filtered.filter(t => t.tanggal_transaksi <= filters.endDate);
+    }
+
+    // Filter by transaction type (Pemasukan/Pengeluaran)
+    if (filters.transactionType && filters.transactionType !== "all") {
+      filtered = filtered.filter(t => t.tipe === filters.transactionType);
     }
 
     // Filter by alumni
@@ -564,6 +570,7 @@ export default function AdminFinance() {
       endDate: "",
       alumniId: "all",
       alumniSearch: "",
+      transactionType: "all",
     });
   };
 
@@ -1156,7 +1163,7 @@ export default function AdminFinance() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Filter Data</CardTitle>
-          {(filters.startDate || filters.endDate || (filters.alumniId && filters.alumniId !== "all")) && (
+          {(filters.startDate || filters.endDate || (filters.alumniId && filters.alumniId !== "all") || (filters.transactionType && filters.transactionType !== "all")) && (
             <Button variant="ghost" size="sm" onClick={clearFilters}>
               <X className="h-4 w-4 mr-1" />
               Clear Filter
@@ -1164,7 +1171,7 @@ export default function AdminFinance() {
           )}
         </CardHeader>
         <CardContent>
-          <div className="grid md:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-4 gap-4">
             <div>
               <Label htmlFor="startDate">Tanggal Mulai</Label>
               <Input
@@ -1182,6 +1189,22 @@ export default function AdminFinance() {
                 value={filters.endDate}
                 onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
               />
+            </div>
+            <div>
+              <Label htmlFor="transactionType">Tipe Transaksi</Label>
+              <Select
+                value={filters.transactionType || "all"}
+                onValueChange={(value) => setFilters({ ...filters, transactionType: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Semua Tipe" />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  <SelectItem value="all">Semua Tipe</SelectItem>
+                  <SelectItem value="Pemasukan">Pemasukan</SelectItem>
+                  <SelectItem value="Pengeluaran">Pengeluaran</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label htmlFor="alumniFilter">Filter Alumni</Label>
