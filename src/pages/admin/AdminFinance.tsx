@@ -332,7 +332,11 @@ export default function AdminFinance() {
     let income = 0;
     let expense = 0;
 
-    filteredTransactions.forEach((t) => {
+    // Use all transactions (filtered by fund type only) for summary cards
+    // Transaction type filter only affects the table, not the summary
+    const transactionsForBalance = transactions.filter(t => t.fund_type === activeFund);
+
+    transactionsForBalance.forEach((t) => {
       if (t.tipe === "Pemasukan") {
         income += Number(t.nominal);
       } else {
