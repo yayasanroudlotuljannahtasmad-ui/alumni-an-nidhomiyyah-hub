@@ -1,9 +1,41 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, CheckCircle, Newspaper, Wallet, Coins } from "lucide-react";
+import { Users, CheckCircle, Newspaper, Wallet, Coins, TrendingUp, TrendingDown, Clock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigate } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { format, subMonths, startOfMonth, endOfMonth } from "date-fns";
+import { id } from "date-fns/locale";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from "recharts";
+
+interface Transaction {
+  id: string;
+  tanggal_transaksi: string;
+  keterangan: string;
+  tipe: string;
+  nominal: number;
+  fund_type: string | null;
+}
+
+interface AuditLog {
+  id: string;
+  created_at: string;
+  action_type: string;
+  target_module: string;
+  details: string;
+}
+
+interface MonthlyData {
+  month: string;
+  pemasukan: number;
+  pengeluaran: number;
+}
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -15,9 +47,15 @@ export default function AdminDashboard() {
     balanceHaul: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
+  const [recentActivities, setRecentActivities] = useState<AuditLog[]>([]);
+  const [monthlyData, setMonthlyData] = useState<MonthlyData[]>([]);
 
   useEffect(() => {
     fetchStats();
+    fetchRecentTransactions();
+    fetchRecentActivities();
+    fetchMonthlyData();
   }, []);
 
   const fetchStats = async () => {
@@ -81,6 +119,80 @@ export default function AdminDashboard() {
     }
   };
 
+  const fetchRecentTransactions = async () => {
+    try {
+      const { data } = await supabase
+        .from("transactions")
+        .select("id, tanggal_transaksi, keterangan, tipe, nominal, fund_type")
+        .order("tanggal_transaksi", { ascending: false })
+        .limit(5);
+
+      if (data) {
+        setRecentTransactions(data);
+      }
+    } catch (error) {
+      console.error("Error fetching recent transactions:", error);
+    }
+  };
+
+  const fetchRecentActivities = async () => {
+    try {
+      const { data } = await supabase
+        .from("audit_logs")
+        .select("id, created_at, action_type, target_module, details")
+        .order("created_at", { ascending: false })
+        .limit(5);
+
+      if (data) {
+        setRecentActivities(data);
+      }
+    } catch (error) {
+      console.error("Error fetching recent activities:", error);
+    }
+  };
+
+  const fetchMonthlyData = async () => {
+    try {
+      // Get last 6 months of data
+      const months: MonthlyData[] = [];
+      
+      for (let i = 5; i >= 0; i--) {
+        const monthDate = subMonths(new Date(), i);
+        const start = startOfMonth(monthDate);
+        const end = endOfMonth(monthDate);
+        
+        const { data } = await supabase
+          .from("transactions")
+          .select("tipe, nominal")
+          .gte("tanggal_transaksi", start.toISOString().split('T')[0])
+          .lte("tanggal_transaksi", end.toISOString().split('T')[0]);
+
+        let pemasukan = 0;
+        let pengeluaran = 0;
+
+        if (data) {
+          data.forEach((t) => {
+            if (t.tipe === "Pemasukan") {
+              pemasukan += Number(t.nominal);
+            } else {
+              pengeluaran += Number(t.nominal);
+            }
+          });
+        }
+
+        months.push({
+          month: format(monthDate, "MMM", { locale: id }),
+          pemasukan,
+          pengeluaran,
+        });
+      }
+
+      setMonthlyData(months);
+    } catch (error) {
+      console.error("Error fetching monthly data:", error);
+    }
+  };
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("id-ID", {
       style: "currency",
@@ -89,44 +201,75 @@ export default function AdminDashboard() {
     }).format(amount);
   };
 
+  const formatShortCurrency = (amount: number) => {
+    if (amount >= 1000000) {
+      return `${(amount / 1000000).toFixed(1)}jt`;
+    }
+    if (amount >= 1000) {
+      return `${(amount / 1000).toFixed(0)}rb`;
+    }
+    return amount.toString();
+  };
+
+  const getActionBadge = (actionType: string) => {
+    const styles: Record<string, string> = {
+      CREATE: "bg-green-500/20 text-green-200 border-green-500/30",
+      UPDATE: "bg-blue-500/20 text-blue-200 border-blue-500/30",
+      DELETE: "bg-red-500/20 text-red-200 border-red-500/30",
+      LOGIN: "bg-purple-500/20 text-purple-200 border-purple-500/30",
+    };
+    return styles[actionType] || "bg-gray-500/20 text-gray-200 border-gray-500/30";
+  };
+
   const statCards = [
     {
       title: "Alumni Menunggu Verifikasi",
       value: stats.pendingAlumni,
       icon: Users,
-      color: "text-orange-600",
-      bgColor: "bg-orange-100",
+      cardBg: "bg-gradient-to-br from-orange-500 to-orange-600",
+      iconBg: "bg-white/20",
       onClick: () => navigate("/admin/alumni"),
     },
     {
       title: "Total Alumni Terverifikasi",
       value: stats.totalAlumni,
       icon: CheckCircle,
-      color: "text-primary",
-      bgColor: "bg-emeraldLight",
+      cardBg: "bg-gradient-to-br from-emerald-500 to-emerald-600",
+      iconBg: "bg-white/20",
     },
     {
       title: "Total Artikel",
       value: stats.totalArticles,
       icon: Newspaper,
-      color: "text-blue-600",
-      bgColor: "bg-blue-100",
+      cardBg: "bg-gradient-to-br from-blue-500 to-blue-600",
+      iconBg: "bg-white/20",
     },
     {
       title: "Saldo Kas Umum",
       value: formatCurrency(stats.balanceGeneral),
       icon: Wallet,
-      color: "text-gold",
-      bgColor: "bg-yellow-100",
+      cardBg: "bg-gradient-to-br from-amber-500 to-amber-600",
+      iconBg: "bg-white/20",
     },
     {
       title: "Saldo Dana Haul",
       value: formatCurrency(stats.balanceHaul),
       icon: Coins,
-      color: "text-purple-600",
-      bgColor: "bg-purple-100",
+      cardBg: "bg-gradient-to-br from-purple-500 to-purple-600",
+      iconBg: "bg-white/20",
     },
   ];
+
+  const chartConfig = {
+    pemasukan: {
+      label: "Pemasukan",
+      color: "hsl(142, 76%, 36%)",
+    },
+    pengeluaran: {
+      label: "Pengeluaran",
+      color: "hsl(0, 84%, 60%)",
+    },
+  };
 
   if (loading) {
     return (
@@ -136,6 +279,10 @@ export default function AdminDashboard() {
           {[1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="h-32" />
           ))}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-5">
+          <Skeleton className="h-80 lg:col-span-3" />
+          <Skeleton className="h-80 lg:col-span-2" />
         </div>
       </div>
     );
@@ -150,29 +297,156 @@ export default function AdminDashboard() {
         </p>
       </div>
 
+      {/* Stat Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         {statCards.map((card, index) => (
           <Card
             key={index}
-            className={card.onClick ? "cursor-pointer hover:shadow-lg transition-shadow" : ""}
+            className={`${card.cardBg} border-0 text-white ${card.onClick ? "cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all" : ""}`}
             onClick={card.onClick}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+              <CardTitle className="text-sm font-medium text-white/90">
                 {card.title}
               </CardTitle>
-              <div className={`p-2 rounded-full ${card.bgColor}`}>
-                <card.icon className={`h-4 w-4 ${card.color}`} />
+              <div className={`p-2 rounded-full ${card.iconBg}`}>
+                <card.icon className="h-4 w-4 text-white" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className={`text-2xl font-bold ${card.color}`}>
+              <div className="text-2xl font-bold text-white">
                 {card.value}
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
+
+      {/* Chart and Activities Row */}
+      <div className="grid gap-4 lg:grid-cols-5">
+        {/* Financial Chart */}
+        <Card className="lg:col-span-3">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-primary" />
+              Grafik Keuangan 6 Bulan Terakhir
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer config={chartConfig} className="h-[250px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={monthlyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                  <XAxis 
+                    dataKey="month" 
+                    tick={{ fontSize: 12 }}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis 
+                    tickFormatter={(value) => formatShortCurrency(value)}
+                    tick={{ fontSize: 12 }}
+                    tickLine={false}
+                    axisLine={false}
+                    width={50}
+                  />
+                  <ChartTooltip 
+                    content={<ChartTooltipContent />}
+                    formatter={(value: number) => formatCurrency(value)}
+                  />
+                  <Bar 
+                    dataKey="pemasukan" 
+                    fill="hsl(142, 76%, 36%)" 
+                    radius={[4, 4, 0, 0]}
+                    name="Pemasukan"
+                  />
+                  <Bar 
+                    dataKey="pengeluaran" 
+                    fill="hsl(0, 84%, 60%)" 
+                    radius={[4, 4, 0, 0]}
+                    name="Pengeluaran"
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+
+        {/* Recent Activities */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Clock className="h-5 w-5 text-primary" />
+              Aktivitas Terakhir
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {recentActivities.length === 0 ? (
+              <p className="text-muted-foreground text-sm">Belum ada aktivitas</p>
+            ) : (
+              recentActivities.map((activity) => (
+                <div key={activity.id} className="flex flex-col gap-1 border-b border-border pb-2 last:border-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge className={`text-xs ${getActionBadge(activity.action_type)}`}>
+                      {activity.action_type}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">
+                      {format(new Date(activity.created_at), "dd/MM HH:mm")}
+                    </span>
+                  </div>
+                  <p className="text-sm text-foreground line-clamp-1">{activity.details}</p>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Recent Transactions */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Wallet className="h-5 w-5 text-primary" />
+            Transaksi Terakhir
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {recentTransactions.length === 0 ? (
+            <p className="text-muted-foreground text-sm">Belum ada transaksi</p>
+          ) : (
+            <div className="space-y-3">
+              {recentTransactions.map((transaction) => (
+                <div 
+                  key={transaction.id} 
+                  className="flex items-center justify-between p-3 rounded-lg bg-muted/50"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-full ${transaction.tipe === 'Pemasukan' ? 'bg-green-100' : 'bg-red-100'}`}>
+                      {transaction.tipe === 'Pemasukan' ? (
+                        <TrendingUp className="h-4 w-4 text-green-600" />
+                      ) : (
+                        <TrendingDown className="h-4 w-4 text-red-600" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-medium text-foreground line-clamp-1">{transaction.keterangan}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {format(new Date(transaction.tanggal_transaksi), "dd MMM yyyy", { locale: id })}
+                        {transaction.fund_type === 'haul' && (
+                          <Badge variant="outline" className="ml-2 text-xs">Haul</Badge>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <span className={`font-semibold ${transaction.tipe === 'Pemasukan' ? 'text-green-600' : 'text-red-600'}`}>
+                    {transaction.tipe === 'Pemasukan' ? '+' : '-'}{formatCurrency(transaction.nominal)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
