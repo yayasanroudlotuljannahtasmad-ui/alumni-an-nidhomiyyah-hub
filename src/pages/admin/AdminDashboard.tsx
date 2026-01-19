@@ -289,32 +289,32 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-foreground">Dashboard Admin</h1>
+        <h1 className="text-xl sm:text-3xl font-bold text-foreground">Dashboard Admin</h1>
         <p className="text-muted-foreground">
           Selamat datang di panel administrasi Alumni An-Nidhomiyyah
         </p>
       </div>
 
       {/* Stat Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
         {statCards.map((card, index) => (
           <Card
             key={index}
             className={`${card.cardBg} border-0 text-white ${card.onClick ? "cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all" : ""}`}
             onClick={card.onClick}
           >
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-white/90">
+            <CardHeader className="flex flex-row items-center justify-between p-3 pb-1 sm:p-6 sm:pb-2">
+              <CardTitle className="text-xs sm:text-sm font-medium text-white/90">
                 {card.title}
               </CardTitle>
-              <div className={`p-2 rounded-full ${card.iconBg}`}>
-                <card.icon className="h-4 w-4 text-white" />
+              <div className={`p-1.5 sm:p-2 rounded-full ${card.iconBg}`}>
+                <card.icon className="h-3 w-3 sm:h-4 sm:w-4 text-white" />
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-white">
+            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+              <div className="text-lg sm:text-2xl font-bold text-white">
                 {card.value}
               </div>
             </CardContent>
@@ -323,7 +323,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Chart and Activities Row */}
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         {/* Financial Chart */}
         <Card className="lg:col-span-3">
           <CardHeader>
@@ -418,18 +418,18 @@ export default function AdminDashboard() {
               {recentTransactions.map((transaction) => (
                 <div 
                   key={transaction.id} 
-                  className="flex items-center justify-between p-3 rounded-lg bg-muted/50"
+                  className="flex items-center justify-between p-2 sm:p-3 rounded-lg bg-muted/50"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-full ${transaction.tipe === 'Pemasukan' ? 'bg-green-100' : 'bg-red-100'}`}>
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className={`p-1.5 sm:p-2 rounded-full ${transaction.tipe === 'Pemasukan' ? 'bg-green-100' : 'bg-red-100'}`}>
                       {transaction.tipe === 'Pemasukan' ? (
-                        <TrendingUp className="h-4 w-4 text-green-600" />
+                        <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 text-green-600" />
                       ) : (
-                        <TrendingDown className="h-4 w-4 text-red-600" />
+                        <TrendingDown className="h-3 w-3 sm:h-4 sm:w-4 text-red-600" />
                       )}
                     </div>
                     <div>
-                      <p className="font-medium text-foreground line-clamp-1">{transaction.keterangan}</p>
+                      <p className="text-sm sm:text-base font-medium text-foreground line-clamp-1">{transaction.keterangan}</p>
                       <p className="text-xs text-muted-foreground">
                         {format(new Date(transaction.tanggal_transaksi), "dd MMM yyyy", { locale: id })}
                         {transaction.fund_type === 'haul' && (
@@ -438,7 +438,7 @@ export default function AdminDashboard() {
                       </p>
                     </div>
                   </div>
-                  <span className={`font-semibold ${transaction.tipe === 'Pemasukan' ? 'text-green-600' : 'text-red-600'}`}>
+                  <span className={`text-sm sm:text-base font-semibold ${transaction.tipe === 'Pemasukan' ? 'text-green-600' : 'text-red-600'}`}>
                     {transaction.tipe === 'Pemasukan' ? '+' : '-'}{formatCurrency(transaction.nominal)}
                   </span>
                 </div>
