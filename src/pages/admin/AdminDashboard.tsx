@@ -211,6 +211,22 @@ export default function AdminDashboard() {
     return amount.toString();
   };
 
+  const formatCompactCurrency = (amount: number) => {
+    const absAmount = Math.abs(amount);
+    const prefix = amount < 0 ? '-' : '';
+    
+    if (absAmount >= 1000000000) {
+      return `${prefix}Rp ${(absAmount / 1000000000).toFixed(1)}M`;
+    }
+    if (absAmount >= 1000000) {
+      return `${prefix}Rp ${(absAmount / 1000000).toFixed(1)}jt`;
+    }
+    if (absAmount >= 1000) {
+      return `${prefix}Rp ${(absAmount / 1000).toFixed(0)}rb`;
+    }
+    return `${prefix}Rp ${absAmount}`;
+  };
+
   const getActionBadge = (actionType: string) => {
     const styles: Record<string, string> = {
       CREATE: "bg-green-500/20 text-green-200 border-green-500/30",
@@ -246,14 +262,14 @@ export default function AdminDashboard() {
     },
     {
       title: "Saldo Kas Umum",
-      value: formatCurrency(stats.balanceGeneral),
+      value: formatCompactCurrency(stats.balanceGeneral),
       icon: Wallet,
       cardBg: "bg-gradient-to-br from-amber-500 to-amber-600",
       iconBg: "bg-white/20",
     },
     {
       title: "Saldo Dana Haul",
-      value: formatCurrency(stats.balanceHaul),
+      value: formatCompactCurrency(stats.balanceHaul),
       icon: Coins,
       cardBg: "bg-gradient-to-br from-purple-500 to-purple-600",
       iconBg: "bg-white/20",
@@ -289,7 +305,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-x-hidden">
       <div>
         <h1 className="text-xl sm:text-3xl font-bold text-foreground">Dashboard Admin</h1>
         <p className="text-muted-foreground">
@@ -302,19 +318,19 @@ export default function AdminDashboard() {
         {statCards.map((card, index) => (
           <Card
             key={index}
-            className={`${card.cardBg} border-0 text-white ${card.onClick ? "cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all" : ""}`}
+            className={`${card.cardBg} border-0 text-white min-w-0 ${card.onClick ? "cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all" : ""}`}
             onClick={card.onClick}
           >
-            <CardHeader className="flex flex-row items-center justify-between p-3 pb-1 sm:p-6 sm:pb-2">
-              <CardTitle className="text-xs sm:text-sm font-medium text-white/90">
+            <CardHeader className="flex flex-row items-center justify-between p-3 pb-1 sm:p-6 sm:pb-2 min-w-0">
+              <CardTitle className="text-xs sm:text-sm font-medium text-white/90 truncate pr-1">
                 {card.title}
               </CardTitle>
-              <div className={`p-1.5 sm:p-2 rounded-full ${card.iconBg}`}>
+              <div className={`p-1.5 sm:p-2 rounded-full ${card.iconBg} flex-shrink-0`}>
                 <card.icon className="h-3 w-3 sm:h-4 sm:w-4 text-white" />
               </div>
             </CardHeader>
-            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
-              <div className="text-lg sm:text-2xl font-bold text-white">
+            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0 min-w-0">
+              <div className="text-lg sm:text-2xl font-bold text-white truncate">
                 {card.value}
               </div>
             </CardContent>
@@ -333,22 +349,22 @@ export default function AdminDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={chartConfig} className="h-[250px] w-full">
+            <ChartContainer config={chartConfig} className="h-[200px] sm:h-[250px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <BarChart data={monthlyData} margin={{ top: 10, right: 5, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis 
                     dataKey="month" 
-                    tick={{ fontSize: 12 }}
+                    tick={{ fontSize: 10 }}
                     tickLine={false}
                     axisLine={false}
                   />
                   <YAxis 
                     tickFormatter={(value) => formatShortCurrency(value)}
-                    tick={{ fontSize: 12 }}
+                    tick={{ fontSize: 10 }}
                     tickLine={false}
                     axisLine={false}
-                    width={50}
+                    width={40}
                   />
                   <ChartTooltip 
                     content={<ChartTooltipContent />}
