@@ -75,6 +75,15 @@ const StatsSection = () => {
   return (
     <section className="py-16 bg-muted/30">
       <div className="container mx-auto px-4">
+        <div className="text-center mb-10">
+          <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
+            Keluarga yang Terus Bertumbuh
+          </h2>
+          <p className="text-muted-foreground max-w-2xl mx-auto">
+            Angka-angka ini adalah bukti semangat para alumni untuk tetap hadir
+            dan berkontribusi.
+          </p>
+        </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           {displayStats.map((stat, index) => (
             <div
