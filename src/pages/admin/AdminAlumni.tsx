@@ -84,7 +84,7 @@ export default function AdminAlumni() {
   const [pendingTotal, setPendingTotal] = useState(0);
   const [loadingVerified, setLoadingVerified] = useState(false);
   const [loadingPending, setLoadingPending] = useState(false);
-  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [formData, setFormData] = useState({
     email: "",
