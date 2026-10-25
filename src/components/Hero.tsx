@@ -66,7 +66,7 @@ const Hero = () => {
           <Button asChild size="lg" className="w-full sm:w-auto bg-gold text-primary hover:bg-gold/90 font-semibold">
             <Link to="/auth">Gabung Jadi Anggota</Link>
           </Button>
-          <Button asChild size="lg" variant="outline" className="w-full sm:w-auto border-white/60 text-white hover:bg-white/10 hover:text-white">
+          <Button asChild size="lg" variant="ghost" className="w-full sm:w-auto bg-white/15 border border-white/70 text-white hover:bg-white/25 hover:text-white font-semibold">
             <Link to="/dashboard/donations">Salurkan Donasi</Link>
           </Button>
         </div>
