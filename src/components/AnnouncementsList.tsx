@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DOMPurify from "dompurify";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -100,7 +101,7 @@ const AnnouncementsList = ({ visibility, limit }: AnnouncementsListProps) => {
             <CardContent>
               <div 
                 className="prose prose-sm max-w-none dark:prose-invert line-clamp-3"
-                dangerouslySetInnerHTML={{ __html: announcement.content }}
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(announcement.content) }}
               />
               <Button
                 variant="link"
@@ -135,7 +136,7 @@ const AnnouncementsList = ({ visibility, limit }: AnnouncementsListProps) => {
           )}
           <div 
             className="prose prose-sm max-w-none dark:prose-invert"
-            dangerouslySetInnerHTML={{ __html: selectedAnnouncement?.content || '' }}
+            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(selectedAnnouncement?.content || '') }}
           />
         </DialogContent>
       </Dialog>

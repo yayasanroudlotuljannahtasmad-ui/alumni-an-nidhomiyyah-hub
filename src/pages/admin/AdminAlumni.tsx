@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Trash2, Plus, Pencil, Key, Eye, Mail, Phone, Briefcase, MapPin, Calendar, Camera, User, Loader2, Search, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { CheckCircle, Trash2, Plus, Pencil, Key, Eye, Mail, Phone, Briefcase, MapPin, Calendar, Camera, User, Loader2, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -67,7 +67,6 @@ export default function AdminAlumni() {
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
   const [viewingProfile, setViewingProfile] = useState<Profile | null>(null);
   const [creating, setCreating] = useState(false);
-  const [exportingUsers, setExportingUsers] = useState(false);
   const [saving, setSaving] = useState(false);
   const [resettingPassword, setResettingPassword] = useState(false);
   const [newPassword, setNewPassword] = useState("");
@@ -100,34 +99,6 @@ export default function AdminAlumni() {
   });
   const [originalEmail, setOriginalEmail] = useState("");
   const [originalRole, setOriginalRole] = useState<"alumni" | "admin">("alumni");
-
-  const handleExportUsers = async () => {
-    setExportingUsers(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("export-users-temp", {
-        method: "POST",
-      });
-
-      if (error) throw error;
-      if (!Array.isArray(data)) throw new Error("Format data ekspor tidak valid");
-
-      const file = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-      const downloadUrl = window.URL.createObjectURL(file);
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download = `kasan-users-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(downloadUrl);
-      toast.success(`Ekspor berhasil: ${data.length} akun diunduh`);
-    } catch (error) {
-      console.error("User export failed:", error);
-      toast.error("Ekspor gagal. Pastikan Anda masuk sebagai admin, lalu coba lagi.");
-    } finally {
-      setExportingUsers(false);
-    }
-  };
 
   // Debounce search input
   useEffect(() => {
@@ -776,10 +747,6 @@ export default function AdminAlumni() {
           <p className="text-muted-foreground">Kelola data alumni dan verifikasi akun baru</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
-          <Button variant="outline" onClick={handleExportUsers} disabled={exportingUsers}>
-            {exportingUsers ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
-            {exportingUsers ? "Menyiapkan ekspor..." : "Ekspor User JSON"}
-          </Button>
           <Button onClick={() => setShowCreateDialog(true)} className="bg-primary hover:bg-primary/90">
             <Plus className="h-4 w-4 mr-2" />
             Tambah Alumni

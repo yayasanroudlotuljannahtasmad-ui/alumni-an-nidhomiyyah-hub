@@ -200,6 +200,7 @@ export default function AdminFinance() {
   // Active fund tab
   const [activeFund, setActiveFund] = useState<FundType>('general');
   const [viewMode, setViewMode] = useState<ViewMode>('transactions');
+  const [fundSummary, setFundSummary] = useState<Record<string, { income: number; expense: number; balance: number }>>({});
   
   // Form state
   const [formData, setFormData] = useState({
@@ -293,6 +294,20 @@ export default function AdminFinance() {
         .order("full_name");
 
       setExternalDonorList(externalData || []);
+
+      // Fetch authoritative server-side totals (avoids 1,000-row client cap)
+      const { data: summaryRows } = await supabase.rpc("get_fund_summary");
+      if (Array.isArray(summaryRows)) {
+        const next: Record<string, { income: number; expense: number; balance: number }> = {};
+        for (const row of summaryRows) {
+          next[row.fund_type] = {
+            income: Number(row.total_income || 0),
+            expense: Number(row.total_expense || 0),
+            balance: Number(row.balance || 0),
+          };
+        }
+        setFundSummary(next);
+      }
     } catch (error) {
       console.error("Error fetching data:", error);
       toast.error("Gagal memuat data");
@@ -329,11 +344,13 @@ export default function AdminFinance() {
   };
 
   const calculateBalance = () => {
+    if (fundSummary[activeFund]) {
+      return fundSummary[activeFund];
+    }
     let income = 0;
     let expense = 0;
 
-    // Use all transactions (filtered by fund type only) for summary cards
-    // Transaction type filter only affects the table, not the summary
+    // Fallback when summary RPC has not populated this fund type yet
     const transactionsForBalance = transactions.filter(t => t.fund_type === activeFund);
 
     transactionsForBalance.forEach((t) => {

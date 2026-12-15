@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DOMPurify from "dompurify";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -369,7 +370,7 @@ const AdminAnnouncements = () => {
                     </div>
                     <div 
                       className="text-sm text-muted-foreground line-clamp-2"
-                      dangerouslySetInnerHTML={{ __html: announcement.content }}
+                      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(announcement.content) }}
                     />
                     <p className="text-xs text-muted-foreground mt-2">
                       {new Date(announcement.created_at).toLocaleDateString('id-ID', {

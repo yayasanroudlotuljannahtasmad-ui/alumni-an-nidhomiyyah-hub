@@ -618,6 +618,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_fund_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          fund_type: string
+          total_income: number
+          total_expense: number
+          balance: number
+        }[]
+      }
       get_verified_alumni_count: {
         Args: Record<PropertyKey, never>
         Returns: number

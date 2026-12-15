@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DOMPurify from "dompurify";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -271,7 +272,7 @@ const MyArticles = () => {
                   <CardContent>
                     <div 
                       className="text-sm text-muted-foreground line-clamp-2 prose prose-sm max-w-none"
-                      dangerouslySetInnerHTML={{ __html: article.content }}
+                      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article.content) }}
                     />
                   </CardContent>
                 </Card>

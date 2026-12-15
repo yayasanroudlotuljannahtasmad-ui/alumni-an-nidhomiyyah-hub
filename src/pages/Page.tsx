@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DOMPurify from "dompurify";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
@@ -136,7 +137,7 @@ export default function Page() {
                   </h1>
                   <div
                     className="prose prose-emerald max-w-none"
-                    dangerouslySetInnerHTML={{ __html: page.content }}
+                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(page.content) }}
                   />
                 </CardContent>
               </Card>
