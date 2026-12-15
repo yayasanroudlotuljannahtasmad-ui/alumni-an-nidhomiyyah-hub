@@ -113,10 +113,9 @@ serve(async (req) => {
     }
 
     // Update role if provided
-    if (new_role && (new_role === 'admin' || new_role === 'alumni')) {
+    if (new_role && (new_role === 'admin' || new_role === 'bendahara' || new_role === 'alumni')) {
       console.log(`Updating role for user ${user_id} to ${new_role}`);
-      
-      // First, check current roles
+
       const { data: currentRoles, error: fetchRolesError } = await supabaseAdmin
         .from('user_roles')
         .select('id, role')
@@ -131,40 +130,45 @@ serve(async (req) => {
       }
 
       const hasAdminRole = currentRoles?.some(r => r.role === 'admin');
-      const hasAlumniRole = currentRoles?.some(r => r.role === 'alumni');
+      const hasBendaharaRole = currentRoles?.some(r => r.role === 'bendahara');
 
       if (new_role === 'admin' && !hasAdminRole) {
-        // Add admin role
         const { error: addRoleError } = await supabaseAdmin
           .from('user_roles')
           .insert({ user_id, role: 'admin' });
-
         if (addRoleError) {
-          console.error('Error adding admin role:', addRoleError);
           return new Response(
             JSON.stringify({ error: `Gagal menambahkan role admin: ${addRoleError.message}` }),
             { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
         auditDetails.push('Role diubah menjadi Admin');
-        console.log(`Admin role added for user ${user_id}`);
-      } else if (new_role === 'alumni' && hasAdminRole) {
-        // Remove admin role (user keeps alumni role)
-        const { error: removeRoleError } = await supabaseAdmin
-          .from('user_roles')
-          .delete()
-          .eq('user_id', user_id)
-          .eq('role', 'admin');
-
-        if (removeRoleError) {
-          console.error('Error removing admin role:', removeRoleError);
-          return new Response(
-            JSON.stringify({ error: `Gagal menghapus role admin: ${removeRoleError.message}` }),
-            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
+      } else if (new_role === 'bendahara') {
+        if (hasAdminRole) {
+          await supabaseAdmin.from('user_roles').delete().eq('user_id', user_id).eq('role', 'admin');
         }
-        auditDetails.push('Role Admin dicabut');
-        console.log(`Admin role removed for user ${user_id}`);
+        if (!hasBendaharaRole) {
+          const { error: addBendaharaError } = await supabaseAdmin
+            .from('user_roles')
+            .insert({ user_id, role: 'bendahara' });
+          if (addBendaharaError) {
+            return new Response(
+              JSON.stringify({ error: `Gagal menambahkan role bendahara: ${addBendaharaError.message}` }),
+              { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+        }
+        auditDetails.push('Role diubah menjadi Bendahara');
+      } else if (new_role === 'alumni') {
+        if (hasAdminRole) {
+          await supabaseAdmin.from('user_roles').delete().eq('user_id', user_id).eq('role', 'admin');
+        }
+        if (hasBendaharaRole) {
+          await supabaseAdmin.from('user_roles').delete().eq('user_id', user_id).eq('role', 'bendahara');
+        }
+        if (hasAdminRole || hasBendaharaRole) {
+          auditDetails.push('Role diubah menjadi Alumni');
+        }
       }
     }
 

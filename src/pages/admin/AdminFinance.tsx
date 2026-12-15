@@ -662,22 +662,22 @@ export default function AdminFinance() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Manajemen Keuangan</h1>
-          <p className="text-muted-foreground">Kelola transaksi pemasukan dan pengeluaran</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">Manajemen Keuangan</h1>
+          <p className="text-sm text-muted-foreground">Kelola transaksi pemasukan dan pengeluaran</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={exportToExcel} disabled={filteredTransactions.length === 0}>
-            <Download className="h-4 w-4 mr-2" />
-            Download Excel
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={exportToExcel} disabled={filteredTransactions.length === 0}>
+            <Download className="h-4 w-4 mr-1.5" />
+            Excel
           </Button>
           <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline">
-                <Users className="h-4 w-4 mr-2" />
-                <span className="hidden sm:inline">Input Massal</span>
+              <Button variant="outline" size="sm" className="flex-1 sm:flex-none">
+                <Users className="h-4 w-4 mr-1.5" />
+                Input Massal
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -1062,25 +1062,25 @@ export default function AdminFinance() {
         }} 
         className="w-full"
       >
-        <TabsList className="grid w-full max-w-lg grid-cols-3">
-          <TabsTrigger 
+        <TabsList className="grid w-full max-w-lg grid-cols-3 h-auto p-1">
+          <TabsTrigger
             value="general"
-            className="data-[state=active]:bg-green-600 data-[state=active]:text-white"
+            className="text-xs sm:text-sm py-2 px-1 sm:px-3 data-[state=active]:bg-green-600 data-[state=active]:text-white"
           >
             💰 Kas Umum
           </TabsTrigger>
-          <TabsTrigger 
+          <TabsTrigger
             value="haul"
-            className="data-[state=active]:bg-amber-500 data-[state=active]:text-white"
+            className="text-xs sm:text-sm py-2 px-1 sm:px-3 data-[state=active]:bg-amber-500 data-[state=active]:text-white"
           >
             🕌 Dana Haul
           </TabsTrigger>
-          <TabsTrigger 
+          <TabsTrigger
             value="monthly-donations"
-            className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"
+            className="text-xs sm:text-sm py-2 px-1 sm:px-3 data-[state=active]:bg-blue-600 data-[state=active]:text-white"
           >
-            <Calendar className="h-4 w-4 mr-1" />
-            Donasi Rutin
+            <Calendar className="h-3.5 w-3.5 mr-1 hidden sm:inline" />
+            Donasi
           </TabsTrigger>
         </TabsList>
       </Tabs>

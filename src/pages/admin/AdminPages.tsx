@@ -215,7 +215,7 @@ export default function AdminPages() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold">Manajemen Halaman</h1>
           <p className="text-muted-foreground">Kelola konten halaman statis website</p>

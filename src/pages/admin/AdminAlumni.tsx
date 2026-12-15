@@ -51,6 +51,7 @@ interface Profile {
   avatar_url: string | null;
   email?: string;
   isAdmin?: boolean;
+  isBendahara?: boolean;
 }
 
 const ITEMS_PER_PAGE = 10;
@@ -95,10 +96,10 @@ export default function AdminAlumni() {
     phone: "",
     job: "",
     address: "",
-    role: "alumni" as "alumni" | "admin",
+    role: "alumni" as "alumni" | "bendahara" | "admin",
   });
   const [originalEmail, setOriginalEmail] = useState("");
-  const [originalRole, setOriginalRole] = useState<"alumni" | "admin">("alumni");
+  const [originalRole, setOriginalRole] = useState<"alumni" | "bendahara" | "admin">("alumni");
 
   // Debounce search input
   useEffect(() => {
@@ -178,7 +179,8 @@ export default function AdminAlumni() {
       const userIds = profiles.map(p => p.id);
       
       let emailMap: Record<string, string> = {};
-      let adminUserIds: Set<string> = new Set();
+      const adminUserIds: Set<string> = new Set();
+      const bendaharaUserIds: Set<string> = new Set();
 
       if (userIds.length > 0) {
         // Fetch emails
@@ -193,16 +195,19 @@ export default function AdminAlumni() {
           console.error("Error fetching emails:", e);
         }
 
-        // Fetch admin roles
+        // Fetch admin & bendahara roles
         try {
           const { data: rolesData } = await supabase
             .from("user_roles")
-            .select("user_id")
-            .eq("role", "admin")
+            .select("user_id, role")
+            .in("role", ["admin", "bendahara"])
             .in("user_id", userIds);
-          
+
           if (rolesData) {
-            rolesData.forEach(r => adminUserIds.add(r.user_id));
+            rolesData.forEach(r => {
+              if (r.role === "admin") adminUserIds.add(r.user_id);
+              if (r.role === "bendahara") bendaharaUserIds.add(r.user_id);
+            });
           }
         } catch (e) {
           console.error("Error fetching roles:", e);
@@ -212,7 +217,8 @@ export default function AdminAlumni() {
       const pendingWithEmails = profiles.map(p => ({ 
         ...p, 
         email: emailMap[p.id],
-        isAdmin: adminUserIds.has(p.id)
+        isAdmin: adminUserIds.has(p.id),
+        isBendahara: bendaharaUserIds.has(p.id)
       }));
 
       setPendingAlumni(pendingWithEmails);
@@ -263,7 +269,8 @@ export default function AdminAlumni() {
       const userIds = profiles.map(p => p.id);
       
       let emailMap: Record<string, string> = {};
-      let adminUserIds: Set<string> = new Set();
+      const adminUserIds: Set<string> = new Set();
+      const bendaharaUserIds: Set<string> = new Set();
 
       if (userIds.length > 0) {
         // Fetch emails
@@ -278,16 +285,19 @@ export default function AdminAlumni() {
           console.error("Error fetching emails:", e);
         }
 
-        // Fetch admin roles
+        // Fetch admin & bendahara roles
         try {
           const { data: rolesData } = await supabase
             .from("user_roles")
-            .select("user_id")
-            .eq("role", "admin")
+            .select("user_id, role")
+            .in("role", ["admin", "bendahara"])
             .in("user_id", userIds);
-          
+
           if (rolesData) {
-            rolesData.forEach(r => adminUserIds.add(r.user_id));
+            rolesData.forEach(r => {
+              if (r.role === "admin") adminUserIds.add(r.user_id);
+              if (r.role === "bendahara") bendaharaUserIds.add(r.user_id);
+            });
           }
         } catch (e) {
           console.error("Error fetching roles:", e);
@@ -297,7 +307,8 @@ export default function AdminAlumni() {
       const verifiedWithEmails = profiles.map(p => ({ 
         ...p, 
         email: emailMap[p.id],
-        isAdmin: adminUserIds.has(p.id)
+        isAdmin: adminUserIds.has(p.id),
+        isBendahara: bendaharaUserIds.has(p.id)
       }));
 
       setVerifiedAlumni(verifiedWithEmails);
@@ -542,7 +553,7 @@ export default function AdminAlumni() {
   const openEditDialog = (profile: Profile) => {
     setEditingProfile(profile);
     setOriginalEmail(profile.email || "");
-    const currentRole = profile.isAdmin ? "admin" : "alumni";
+    const currentRole = profile.isAdmin ? "admin" : profile.isBendahara ? "bendahara" : "alumni";
     setOriginalRole(currentRole);
     setAvatarPreview(null);
     setAvatarFile(null);
@@ -661,6 +672,11 @@ export default function AdminAlumni() {
                 {profile.isAdmin && (
                   <Badge className="bg-primary text-primary-foreground text-xs">
                     Admin
+                  </Badge>
+                )}
+                {!profile.isAdmin && profile.isBendahara && (
+                  <Badge className="bg-amber-600 text-white text-xs">
+                    Bendahara
                   </Badge>
                 )}
                 {isProfileIncomplete && (
@@ -1071,13 +1087,14 @@ export default function AdminAlumni() {
               <Label htmlFor="edit_role">Hak Akses / Role</Label>
               <Select
                 value={formData.role}
-                onValueChange={(value: "alumni" | "admin") => setFormData({ ...formData, role: value })}
+                onValueChange={(value: "alumni" | "bendahara" | "admin") => setFormData({ ...formData, role: value })}
               >
                 <SelectTrigger id="edit_role">
                   <SelectValue placeholder="Pilih role" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="alumni">Alumni</SelectItem>
+                  <SelectItem value="bendahara">Bendahara (Keuangan &amp; LPJ)</SelectItem>
                   <SelectItem value="admin">Administrator</SelectItem>
                 </SelectContent>
               </Select>

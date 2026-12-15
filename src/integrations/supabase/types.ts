@@ -656,7 +656,7 @@ export type Database = {
       is_verified_user: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "alumni"
+      app_role: "admin" | "alumni" | "bendahara"
       audit_action_type: "CREATE" | "UPDATE" | "DELETE" | "LOGIN"
       page_category: "about" | "services" | "programs"
     }
@@ -786,7 +786,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "alumni"],
+      app_role: ["admin", "alumni", "bendahara"],
       audit_action_type: ["CREATE", "UPDATE", "DELETE", "LOGIN"],
       page_category: ["about", "services", "programs"],
     },

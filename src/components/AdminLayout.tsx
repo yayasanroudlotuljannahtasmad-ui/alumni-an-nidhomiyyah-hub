@@ -36,16 +36,25 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [userRole, setUserRole] = useState<"admin" | "bendahara" | null>(null);
 
   useEffect(() => {
     checkAdminAccess();
   }, []);
 
+  useEffect(() => {
+    if (userRole === "bendahara") {
+      const allowed = ["/admin/finance", "/admin/downloads"];
+      if (!allowed.some((p) => location.pathname.startsWith(p))) {
+        navigate("/admin/finance", { replace: true });
+      }
+    }
+  }, [userRole, location.pathname, navigate]);
+
   const checkAdminAccess = async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      
+
       if (!session) {
         navigate("/auth");
         return;
@@ -60,15 +69,16 @@ export default function AdminLayout() {
         throw error;
       }
 
-      const hasAdminRole = roles?.some((roleRow) => roleRow.role === "admin");
+      const isAdmin = roles?.some((r) => r.role === "admin");
+      const isBendahara = roles?.some((r) => r.role === "bendahara");
 
-      if (!hasAdminRole) {
-        toast.error("Akses ditolak. Anda bukan admin.");
+      if (!isAdmin && !isBendahara) {
+        toast.error("Akses ditolak. Anda bukan admin atau bendahara.");
         navigate("/dashboard");
         return;
       }
 
-      setIsAdmin(true);
+      setUserRole(isAdmin ? "admin" : "bendahara");
     } catch (error) {
       console.error("Error checking admin access:", error);
       navigate("/auth");
@@ -126,21 +136,36 @@ export default function AdminLayout() {
     );
   }
 
-  if (!isAdmin) {
+  if (!userRole) {
     return null;
   }
+
+  const visibleMenuGroups =
+    userRole === "bendahara"
+      ? [
+          {
+            label: "Menu Bendahara",
+            items: [
+              { title: "Keuangan", icon: Wallet, url: "/admin/finance" },
+              { title: "Download LPJ", icon: Download, url: "/admin/downloads" },
+            ],
+          },
+        ]
+      : menuGroups;
 
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full">
         <Sidebar className="border-r">
           <div className="p-4 border-b border-sidebar-border">
-            <h2 className="text-lg font-bold text-sidebar-foreground">Admin Panel</h2>
+            <h2 className="text-lg font-bold text-sidebar-foreground">
+              {userRole === "bendahara" ? "Panel Bendahara" : "Admin Panel"}
+            </h2>
             <p className="text-xs text-sidebar-foreground/75">KASAN An-Nidhomiyyah</p>
           </div>
 
           <SidebarContent>
-            {menuGroups.map((group) => (
+            {visibleMenuGroups.map((group) => (
               <SidebarGroup key={group.label}>
                 <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
                 <SidebarGroupContent>
@@ -180,12 +205,17 @@ export default function AdminLayout() {
           </SidebarContent>
         </Sidebar>
 
-        <main className="flex-1 flex flex-col">
-          <header className="h-14 border-b flex items-center px-4 bg-background">
-            <SidebarTrigger />
+        <main className="flex-1 min-w-0 flex flex-col">
+          <header className="h-14 border-b flex items-center justify-between px-4 bg-background flex-shrink-0">
+            <div className="flex items-center gap-2">
+              <SidebarTrigger />
+              <span className="text-sm font-medium text-muted-foreground sm:hidden">
+                {userRole === "bendahara" ? "Panel Bendahara" : "Admin Panel"}
+              </span>
+            </div>
           </header>
-          
-          <div className="flex-1 overflow-auto">
+
+          <div className="flex-1 overflow-y-auto overflow-x-hidden">
             <Outlet />
           </div>
         </main>
