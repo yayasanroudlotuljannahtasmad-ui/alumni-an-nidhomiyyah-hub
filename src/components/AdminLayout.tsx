@@ -10,6 +10,7 @@ import {
   LogOut,
   Megaphone,
   FileText,
+  FileCode2,
   ClipboardList,
   Video,
   Store
@@ -88,6 +89,7 @@ export default function AdminLayout() {
     { title: "Pengumuman", icon: Megaphone, url: "/admin/announcements" },
     { title: "Berita", icon: Newspaper, url: "/admin/content" },
     { title: "Halaman", icon: FileText, url: "/admin/pages" },
+    { title: "HTML Pages", icon: FileCode2, url: "/admin/html-pages" },
     { title: "Galeri Foto", icon: ImageIcon, url: "/admin/gallery" },
     { title: "Galeri Video", icon: Video, url: "/admin/videos" },
     { title: "Marketplace", icon: Store, url: "/admin/products" },

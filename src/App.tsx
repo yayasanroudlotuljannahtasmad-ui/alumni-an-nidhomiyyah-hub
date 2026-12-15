@@ -27,6 +27,9 @@ import AdminGallery from "./pages/admin/AdminGallery";
 import AdminFinance from "./pages/admin/AdminFinance";
 import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
 import AdminPages from "./pages/admin/AdminPages";
+import AdminHtmlPages from "./pages/admin/AdminHtmlPages";
+import AdminHtmlPageEditor from "./pages/admin/AdminHtmlPageEditor";
+import PublicHtmlPage from "./pages/PublicHtmlPage";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminVideos from "./pages/admin/AdminVideos";
 import AdminHero from "./pages/admin/AdminHero";
@@ -73,6 +76,8 @@ const App = () => (
               <Route path="announcements" element={<AdminAnnouncements />} />
               <Route path="content" element={<AdminContent />} />
               <Route path="pages" element={<AdminPages />} />
+              <Route path="html-pages" element={<AdminHtmlPages />} />
+              <Route path="html-pages/:id/edit" element={<AdminHtmlPageEditor />} />
               <Route path="gallery" element={<AdminGallery />} />
               <Route path="videos" element={<AdminVideos />} />
               <Route path="products" element={<AdminProducts />} />
@@ -81,6 +86,7 @@ const App = () => (
             </Route>
             
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="/:slug" element={<PublicHtmlPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

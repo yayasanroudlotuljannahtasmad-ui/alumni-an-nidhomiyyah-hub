@@ -526,11 +526,54 @@ export type Database = {
         }
         Relationships: []
       }
+      html_pages: {
+        Row: {
+          created_at: string
+          html_content: string
+          id: string
+          is_published: boolean
+          published_at: string | null
+          slug: string
+          title: string
+          updated_at: string
+          user_id: string
+          view_count: number
+        }
+        Insert: {
+          created_at?: string
+          html_content?: string
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          slug: string
+          title?: string
+          updated_at?: string
+          user_id: string
+          view_count?: number
+        }
+        Update: {
+          created_at?: string
+          html_content?: string
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          slug?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      increment_html_page_views: {
+        Args: { p_page_id: string }
+        Returns: undefined
+      }
       get_organization_balance: {
         Args: Record<PropertyKey, never>
         Returns: {
