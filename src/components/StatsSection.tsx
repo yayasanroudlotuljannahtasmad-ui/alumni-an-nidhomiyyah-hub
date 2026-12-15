@@ -16,11 +16,10 @@ const StatsSection = () => {
 
   const fetchStats = async () => {
     try {
-      // Count verified alumni
-      const { count: alumniCount } = await supabase
-        .from('profiles')
-        .select('*', { count: 'exact', head: true })
-        .eq('is_verified', true);
+      // Count verified alumni via public-safe RPC
+      const { data: alumniCount } = await supabase.rpc(
+        "get_verified_alumni_count"
+      );
 
       // Count published articles
       const { count: articlesCount } = await supabase

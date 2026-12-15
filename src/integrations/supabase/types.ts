@@ -618,6 +618,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_verified_alumni_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       increment_download_count: {
         Args: { p_download_id: string }
         Returns: undefined
