@@ -46,6 +46,7 @@ const Navbar = () => {
     { name: "Galeri Foto", path: "/galeri" },
     { name: "Galeri Video", path: "/videos" },
     { name: "Kegiatan", path: "/kegiatan" },
+    { name: "Download", path: "/download" },
     { name: "Marketplace", path: "/marketplace" },
   ];
 

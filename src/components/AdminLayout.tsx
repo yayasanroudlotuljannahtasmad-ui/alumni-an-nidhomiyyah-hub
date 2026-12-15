@@ -11,6 +11,7 @@ import {
   Megaphone,
   FileText,
   FileCode2,
+  Download,
   ClipboardList,
   Video,
   Store
@@ -82,19 +83,35 @@ export default function AdminLayout() {
     navigate("/");
   };
 
-  const menuItems = [
-    { title: "Dashboard", icon: LayoutDashboard, url: "/admin" },
-    { title: "Alumni", icon: Users, url: "/admin/alumni" },
-    { title: "Hero Image", icon: ImageIcon, url: "/admin/hero" },
-    { title: "Pengumuman", icon: Megaphone, url: "/admin/announcements" },
-    { title: "Berita", icon: Newspaper, url: "/admin/content" },
-    { title: "Halaman", icon: FileText, url: "/admin/pages" },
-    { title: "HTML Pages", icon: FileCode2, url: "/admin/html-pages" },
-    { title: "Galeri Foto", icon: ImageIcon, url: "/admin/gallery" },
-    { title: "Galeri Video", icon: Video, url: "/admin/videos" },
-    { title: "Marketplace", icon: Store, url: "/admin/products" },
-    { title: "Keuangan", icon: Wallet, url: "/admin/finance" },
-    { title: "Log Aktivitas", icon: ClipboardList, url: "/admin/logs" },
+  const menuGroups = [
+    {
+      label: "Umum",
+      items: [
+        { title: "Dashboard", icon: LayoutDashboard, url: "/admin" },
+        { title: "Alumni", icon: Users, url: "/admin/alumni" },
+        { title: "Log Aktivitas", icon: ClipboardList, url: "/admin/logs" },
+      ],
+    },
+    {
+      label: "Konten & Dokumen",
+      items: [
+        { title: "Hero Image", icon: ImageIcon, url: "/admin/hero" },
+        { title: "Pengumuman", icon: Megaphone, url: "/admin/announcements" },
+        { title: "Berita", icon: Newspaper, url: "/admin/content" },
+        { title: "Halaman", icon: FileText, url: "/admin/pages" },
+        { title: "HTML Pages", icon: FileCode2, url: "/admin/html-pages" },
+        { title: "Download", icon: Download, url: "/admin/downloads" },
+      ],
+    },
+    {
+      label: "Media & Ekonomi",
+      items: [
+        { title: "Galeri Foto", icon: ImageIcon, url: "/admin/gallery" },
+        { title: "Galeri Video", icon: Video, url: "/admin/videos" },
+        { title: "Marketplace", icon: Store, url: "/admin/products" },
+        { title: "Keuangan", icon: Wallet, url: "/admin/finance" },
+      ],
+    },
   ];
 
   if (loading) {
@@ -117,34 +134,36 @@ export default function AdminLayout() {
     <SidebarProvider>
       <div className="min-h-screen flex w-full">
         <Sidebar className="border-r">
-          <div className="p-4 border-b">
-            <h2 className="text-lg font-bold text-primary">Admin Panel</h2>
-            <p className="text-xs text-muted-foreground">An-Nidhomiyyah</p>
+          <div className="p-4 border-b border-sidebar-border">
+            <h2 className="text-lg font-bold text-sidebar-foreground">Admin Panel</h2>
+            <p className="text-xs text-sidebar-foreground/75">KASAN An-Nidhomiyyah</p>
           </div>
 
           <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel>Menu Utama</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {menuItems.map((item) => (
-                    <SidebarMenuItem key={item.title}>
-                      <SidebarMenuButton asChild>
-                        <NavLink
-                          to={item.url}
-                          end={item.url === "/admin"}
-                          className="flex items-center gap-2"
-                          activeClassName="bg-muted text-primary font-medium"
-                        >
-                          <item.icon className="h-4 w-4" />
-                          <span>{item.title}</span>
-                        </NavLink>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+            {menuGroups.map((group) => (
+              <SidebarGroup key={group.label}>
+                <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {group.items.map((item) => (
+                      <SidebarMenuItem key={item.title}>
+                        <SidebarMenuButton asChild>
+                          <NavLink
+                            to={item.url}
+                            end={item.url === "/admin"}
+                            className="flex items-center gap-2"
+                            activeClassName="bg-muted text-primary font-medium"
+                          >
+                            <item.icon className="h-4 w-4" />
+                            <span>{item.title}</span>
+                          </NavLink>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            ))}
 
             <SidebarGroup className="mt-auto">
               <SidebarGroupContent>

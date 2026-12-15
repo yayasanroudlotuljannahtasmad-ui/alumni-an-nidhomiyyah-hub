@@ -29,7 +29,9 @@ import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
 import AdminPages from "./pages/admin/AdminPages";
 import AdminHtmlPages from "./pages/admin/AdminHtmlPages";
 import AdminHtmlPageEditor from "./pages/admin/AdminHtmlPageEditor";
+import AdminDownloads from "./pages/admin/AdminDownloads";
 import PublicHtmlPage from "./pages/PublicHtmlPage";
+import Download from "./pages/Download";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminVideos from "./pages/admin/AdminVideos";
 import AdminHero from "./pages/admin/AdminHero";
@@ -55,6 +57,7 @@ const App = () => (
             <Route path="/galeri" element={<Galeri />} />
             <Route path="/videos" element={<Videos />} />
             <Route path="/kegiatan" element={<Kegiatan />} />
+            <Route path="/download" element={<Download />} />
             <Route path="/marketplace" element={<Marketplace />} />
             <Route path="/marketplace/:id" element={<MarketplaceDetail />} />
             <Route path="/marketplace/seller/:id" element={<SellerStorefront />} />
@@ -78,6 +81,7 @@ const App = () => (
               <Route path="pages" element={<AdminPages />} />
               <Route path="html-pages" element={<AdminHtmlPages />} />
               <Route path="html-pages/:id/edit" element={<AdminHtmlPageEditor />} />
+              <Route path="downloads" element={<AdminDownloads />} />
               <Route path="gallery" element={<AdminGallery />} />
               <Route path="videos" element={<AdminVideos />} />
               <Route path="products" element={<AdminProducts />} />

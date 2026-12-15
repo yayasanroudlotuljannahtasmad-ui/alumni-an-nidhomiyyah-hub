@@ -565,11 +565,63 @@ export type Database = {
         }
         Relationships: []
       }
+      downloads: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          download_count: number
+          file_size: string | null
+          file_url: string
+          id: string
+          is_published: boolean
+          period_year: string | null
+          title: string
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          download_count?: number
+          file_size?: string | null
+          file_url: string
+          id?: string
+          is_published?: boolean
+          period_year?: string | null
+          title: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          download_count?: number
+          file_size?: string | null
+          file_url?: string
+          id?: string
+          is_published?: boolean
+          period_year?: string | null
+          title?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      increment_download_count: {
+        Args: { p_download_id: string }
+        Returns: undefined
+      }
       increment_html_page_views: {
         Args: { p_page_id: string }
         Returns: undefined

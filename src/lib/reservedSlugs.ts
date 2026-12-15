@@ -4,6 +4,7 @@ export const RESERVED_SLUGS = new Set([
   "galeri",
   "videos",
   "kegiatan",
+  "download",
   "marketplace",
   "p",
   "auth",
