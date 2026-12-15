@@ -1093,59 +1093,59 @@ export default function AdminFinance() {
 
       {/* Fund Indicator Banner */}
       <div className={cn(
-        "rounded-lg p-4 border-2",
+        "rounded-lg px-3.5 py-2.5 sm:p-4 border",
         activeFund === 'general' 
           ? "bg-green-50 border-green-200 dark:bg-green-950/20 dark:border-green-800" 
           : "bg-amber-50 border-amber-200 dark:bg-amber-950/20 dark:border-amber-800"
       )}>
         <p className={cn(
-          "font-semibold text-lg",
+          "font-semibold text-sm sm:text-base",
           activeFund === 'general' ? "text-green-700 dark:text-green-400" : "text-amber-700 dark:text-amber-400"
         )}>
           {activeFund === 'general' ? '💰 Buku Kas Umum' : '🕌 Buku Dana Haul'}
         </p>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           {activeFund === 'general' 
             ? 'Transaksi operasional dan iuran rutin alumni' 
             : 'Transaksi khusus untuk acara Haul tahunan'}
         </p>
       </div>
 
-      {/* Balance Cards */}
-      <div className="grid md:grid-cols-3 gap-4">
+      {/* Balance Cards - compact 2+1 grid on mobile */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
         <Card className={cn(
           "border-l-4",
           activeFund === 'general' ? "border-l-green-500" : "border-l-amber-500"
         )}>
-          <CardHeader>
-            <CardTitle className="text-sm text-muted-foreground">Total Pemasukan</CardTitle>
+          <CardHeader className="p-3 pb-1 sm:p-5 sm:pb-2">
+            <CardTitle className="text-xs sm:text-sm text-muted-foreground font-medium">Pemasukan</CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-green-600">{formatCurrency(income)}</p>
+          <CardContent className="p-3 pt-0 sm:p-5 sm:pt-0">
+            <p className="text-base sm:text-2xl font-bold text-green-600 truncate">{formatCurrency(income)}</p>
           </CardContent>
         </Card>
         <Card className={cn(
           "border-l-4",
           activeFund === 'general' ? "border-l-green-500" : "border-l-amber-500"
         )}>
-          <CardHeader>
-            <CardTitle className="text-sm text-muted-foreground">Total Pengeluaran</CardTitle>
+          <CardHeader className="p-3 pb-1 sm:p-5 sm:pb-2">
+            <CardTitle className="text-xs sm:text-sm text-muted-foreground font-medium">Pengeluaran</CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-red-600">{formatCurrency(expense)}</p>
+          <CardContent className="p-3 pt-0 sm:p-5 sm:pt-0">
+            <p className="text-base sm:text-2xl font-bold text-red-600 truncate">{formatCurrency(expense)}</p>
           </CardContent>
         </Card>
         <Card className={cn(
-          "border-l-4",
+          "col-span-2 md:col-span-1 border-l-4",
           activeFund === 'general' ? "border-l-green-500" : "border-l-amber-500"
         )}>
-          <CardHeader>
-            <CardTitle className="text-sm text-muted-foreground">
+          <CardHeader className="p-3 pb-1 sm:p-5 sm:pb-2">
+            <CardTitle className="text-xs sm:text-sm text-muted-foreground font-medium">
               Saldo {activeFund === 'general' ? 'Kas Umum' : 'Dana Haul'}
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className={`text-2xl font-bold ${balance >= 0 ? (activeFund === 'general' ? 'text-green-600' : 'text-amber-600') : 'text-red-600'}`}>
+          <CardContent className="p-3 pt-0 sm:p-5 sm:pt-0">
+            <p className={`text-xl sm:text-2xl font-bold ${balance >= 0 ? (activeFund === 'general' ? 'text-green-600' : 'text-amber-600') : 'text-red-600'}`}>
               {formatCurrency(balance)}
             </p>
           </CardContent>
@@ -1154,8 +1154,8 @@ export default function AdminFinance() {
 
       {/* Filters */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Filter Data</CardTitle>
+        <CardHeader className="flex flex-row items-center justify-between p-4 pb-2 sm:p-6 sm:pb-4">
+          <CardTitle className="text-base sm:text-lg">Filter Data</CardTitle>
           {(filters.startDate || filters.endDate || (filters.alumniId && filters.alumniId !== "all") || (filters.transactionType && filters.transactionType !== "all")) && (
             <Button variant="ghost" size="sm" onClick={clearFilters}>
               <X className="h-4 w-4 mr-1" />

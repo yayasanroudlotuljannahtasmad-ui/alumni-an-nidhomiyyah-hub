@@ -318,7 +318,7 @@ export default function AdminDashboard() {
         {statCards.map((card, index) => (
           <Card
             key={index}
-            className={`${card.cardBg} border-0 text-white min-w-0 ${card.onClick ? "cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all" : ""}`}
+            className={`${card.cardBg} border-0 text-white min-w-0 ${index === statCards.length - 1 ? "col-span-2 md:col-span-1" : ""} ${card.onClick ? "cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all" : ""}`}
             onClick={card.onClick}
           >
             <CardHeader className="flex flex-row items-center justify-between p-3 pb-1 sm:p-6 sm:pb-2 min-w-0">
