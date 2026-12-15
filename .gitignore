@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 .env
+*-export-*.csv
+keuangan_haul5_kasan_tuban.json
 *.local
 
 # Editor directories and files

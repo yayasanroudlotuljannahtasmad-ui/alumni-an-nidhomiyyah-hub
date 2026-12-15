@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { extractGoogleDriveFileId, getDownloadLinks } from "../downloads";
 import { slugify } from "../htmlPages";
 import { isReservedSlug } from "../reservedSlugs";
+import { buildFinanceExportRows } from "../financeExport";
 
 describe("Google Drive link converter", () => {
   it("extracts file id from /file/d/.../view URLs", () => {
@@ -40,5 +41,37 @@ describe("HTML page slug helpers", () => {
     expect(isReservedSlug("admin")).toBe(true);
     expect(isReservedSlug("Download")).toBe(true);
     expect(isReservedSlug("haul-ke-5-2026")).toBe(false);
+  });
+});
+
+describe("Finance export row builder", () => {
+  it("maps alumni, external donor, and expense rows accurately", () => {
+    const rows = buildFinanceExportRows([
+      {
+        tanggal_transaksi: "2026-11-13",
+        tipe: "Pemasukan",
+        kategori: "Haul ke V 2026",
+        nominal: 200000,
+        keterangan: "Donasi Haul",
+        fund_type: "haul",
+        external_donors: { full_name: "Pak Basuni" },
+      },
+      {
+        tanggal_transaksi: "2026-11-13",
+        tipe: "Pengeluaran",
+        kategori: "Haul ke V 2026",
+        nominal: 150000,
+        keterangan: "Konsumsi",
+        fund_type: "haul",
+      },
+    ]);
+
+    expect(rows[0]["Nama Donatur"]).toBe("Pak Basuni");
+    expect(rows[0]["Tipe Donatur"]).toBe("Eksternal");
+    expect(rows[0].Pemasukan).toBe(200000);
+    expect(rows[0].Pengeluaran).toBe(0);
+    expect(rows[1]["Nama Donatur"]).toBe("Umum");
+    expect(rows[1].Pemasukan).toBe(0);
+    expect(rows[1].Pengeluaran).toBe(150000);
   });
 });

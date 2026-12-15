@@ -17,7 +17,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import * as XLSX from 'xlsx';
+import { exportFinanceToExcel } from "@/lib/financeExport";
 
 interface Transaction {
   id: string;
@@ -544,36 +544,8 @@ export default function AdminFinance() {
     }
   };
 
-  const exportToExcel = () => {
-    const fundLabel = activeFund === 'general' ? 'Kas_Umum' : 'Dana_Haul';
-    const exportData = filteredTransactions.map(t => {
-      let donorName = "Umum";
-      let donorType = "";
-      if (t.profiles?.full_name) {
-        donorName = t.profiles.full_name;
-        donorType = "Alumni";
-      } else if (t.external_donors?.full_name) {
-        donorName = t.external_donors.full_name;
-        donorType = "Eksternal";
-      }
-      
-      return {
-        Tanggal: new Date(t.tanggal_transaksi).toLocaleDateString("id-ID"),
-        Tipe: t.tipe,
-        Kategori: t.kategori,
-        "Nama Donatur": donorName,
-        "Tipe Donatur": donorType,
-        Keterangan: t.keterangan,
-        "Sumber Dana": t.fund_type === 'general' ? 'Kas Umum' : 'Dana Haul',
-        Pemasukan: t.tipe === "Pemasukan" ? t.nominal : 0,
-        Pengeluaran: t.tipe === "Pengeluaran" ? t.nominal : 0,
-      };
-    });
-
-    const ws = XLSX.utils.json_to_sheet(exportData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Transaksi");
-    XLSX.writeFile(wb, `Laporan_Keuangan_${fundLabel}_${new Date().toISOString().split('T')[0]}.xlsx`);
+  const exportToExcel = async () => {
+    await exportFinanceToExcel(filteredTransactions, activeFund);
     toast.success("File Excel berhasil diunduh");
   };
 
