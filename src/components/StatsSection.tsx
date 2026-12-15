@@ -69,7 +69,7 @@ const StatsSection = () => {
     },
     {
       icon: Heart,
-      value: "2026–2029",
+      value: "2026-2029",
       label: "Masa Khidmat Pengurus",
       color: "text-gold",
       show: true,
@@ -77,37 +77,31 @@ const StatsSection = () => {
   ].filter((item) => item.show);
 
   return (
-    <section className="py-10 sm:py-14 bg-muted/30">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-6 sm:mb-10">
-          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground mb-2 sm:mb-3">
-            Keluarga yang Terus Bertumbuh
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto">
-            Jejak kebersamaan alumni untuk terus hadir dan berkontribusi.
-          </p>
-        </div>
+    <section className="py-10 sm:py-14 bg-background border-y border-border/60">
+      <div className="container mx-auto px-4 max-w-5xl">
         <div
           className={`grid grid-cols-2 ${
             displayStats.length === 2
               ? "max-w-xl mx-auto"
               : displayStats.length === 3
-                ? "md:grid-cols-3 max-w-4xl mx-auto"
+                ? "md:grid-cols-3"
                 : "md:grid-cols-4"
-          } gap-3 sm:gap-6`}
+          } gap-3 sm:gap-5`}
         >
           {displayStats.map((stat, index) => (
             <div
               key={index}
-              className="text-center p-4 sm:p-6 rounded-xl bg-card hover:shadow-lg transition-shadow border border-primary/10"
+              className="p-4 sm:p-5 rounded-lg border border-border bg-card flex flex-col justify-between"
             >
-              <div className="inline-flex p-3 sm:p-4 rounded-full bg-emeraldLight mb-3">
-                <stat.icon className={`h-5 w-5 sm:h-6 sm:w-6 ${stat.color}`} />
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs sm:text-sm text-muted-foreground font-medium">
+                  {stat.label}
+                </span>
+                <stat.icon className={`h-4 w-4 sm:h-5 sm:w-5 ${stat.color} flex-shrink-0`} />
               </div>
-              <div className="text-2xl sm:text-3xl font-bold text-foreground mb-1">
+              <div className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                 {stat.value}
               </div>
-              <div className="text-xs sm:text-sm text-muted-foreground">{stat.label}</div>
             </div>
           ))}
         </div>

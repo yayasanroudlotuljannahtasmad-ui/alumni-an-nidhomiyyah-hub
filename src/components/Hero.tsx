@@ -34,7 +34,7 @@ const Hero = () => {
   };
 
   return (
-    <section className="relative min-h-[520px] sm:min-h-[600px] md:min-h-[660px] flex items-center overflow-hidden">
+    <section className="relative min-h-[500px] sm:min-h-[560px] flex items-end sm:items-center overflow-hidden">
       {/* Hero background image */}
       <img
         src={heroImage}
@@ -42,33 +42,40 @@ const Hero = () => {
         className="absolute inset-0 w-full h-full object-cover"
       />
 
-      {/* Overlay gradient for readability */}
-      <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/85 to-primary/45" />
+      {/* Directional scrim for readability */}
+      <div className="absolute inset-0 bg-gradient-to-t from-primary/95 via-primary/80 to-primary/35 sm:bg-gradient-to-r sm:from-primary/95 sm:via-primary/80 sm:to-primary/30" />
 
       {/* Copy overlay */}
-      <div className="relative z-10 container mx-auto px-4 py-10 sm:py-16 text-center">
-        <p className="text-base sm:text-xl md:text-2xl text-gold mb-2 sm:mb-4" dir="rtl">
-          بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ
-        </p>
-        <p className="text-xs sm:text-sm md:text-base font-semibold uppercase tracking-widest text-white/85 mb-2">
-          Keluarga Alumni Santri An-Nidhomiyyah
-        </p>
-        <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-3 sm:mb-4 leading-tight">
-          Merawat Ukhuwah,
-          <br /> Menebar Manfaat
-        </h1>
-        <p className="text-sm sm:text-base md:text-lg text-white/90 max-w-xl mx-auto mb-6 sm:mb-8 leading-relaxed">
-          Rumah digital alumni Pondok Pesantren An-Nidhomiyyah Al-Hasani Tuban
-          — terhubung lintas angkatan, menguatkan ekonomi umat, dan berkhidmat
-          untuk sesama.
-        </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md sm:max-w-none mx-auto">
-          <Button asChild size="lg" className="w-full sm:w-auto min-h-[46px] bg-gold text-primary hover:bg-gold/90 font-semibold">
-            <Link to="/auth">Gabung Jadi Anggota</Link>
-          </Button>
-          <Button asChild size="lg" variant="ghost" className="w-full sm:w-auto min-h-[46px] bg-white/15 border border-white/70 text-white hover:bg-white/25 hover:text-white font-semibold">
-            <Link to="/dashboard/donations">Salurkan Donasi</Link>
-          </Button>
+      <div className="relative z-10 container mx-auto px-4 py-10 sm:py-16">
+        <div className="max-w-xl text-left">
+          <p className="text-base sm:text-xl text-gold mb-2 sm:mb-3" dir="rtl">
+            بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ
+          </p>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3 sm:mb-4 leading-[1.15] tracking-tight">
+            Keluarga Alumni Santri An-Nidhomiyyah
+          </h1>
+          <p className="text-sm sm:text-base text-white/90 mb-6 leading-relaxed">
+            Portal resmi alumni PP An-Nidhomiyyah Al-Hasani, Tuban untuk
+            direktori angkatan, kabar kegiatan, infaq sosial, dan lapak usaha
+            sesama alumni.
+          </p>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <Button
+              asChild
+              size="lg"
+              className="w-full sm:w-auto min-h-[46px] bg-gold text-primary hover:bg-gold/90 font-semibold"
+            >
+              <Link to="/auth">Gabung Anggota</Link>
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="ghost"
+              className="w-full sm:w-auto min-h-[46px] bg-white/15 border border-white/70 text-white hover:bg-white/25 hover:text-white font-semibold"
+            >
+              <Link to="/dashboard/donations">Salurkan Donasi</Link>
+            </Button>
+          </div>
         </div>
       </div>
     </section>

@@ -101,7 +101,7 @@ const Footer = () => {
 
         <div className="border-t border-white/10 mt-8 pt-6 text-center text-xs sm:text-sm opacity-80">
           <p>
-            © 2026 KASAN — Pondok Pesantren An-Nidhomiyyah Al-Hasani. Semua hak dilindungi.
+            © 2026 KASAN - Pondok Pesantren An-Nidhomiyyah Al-Hasani. Semua hak dilindungi.
           </p>
         </div>
       </div>

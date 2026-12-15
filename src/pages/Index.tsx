@@ -2,7 +2,6 @@ import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import WelcomeSection from "@/components/WelcomeSection";
 import AboutSection from "@/components/AboutSection";
-import ValuePillars from "@/components/ValuePillars";
 import StatsSection from "@/components/StatsSection";
 import ProgramSection from "@/components/ProgramSection";
 import NewsSection from "@/components/NewsSection";
@@ -25,8 +24,6 @@ const Index = () => {
         <WelcomeSection />
 
         <AboutSection />
-
-        <ValuePillars />
 
         {/* Public Announcements */}
         <section className="py-6 sm:py-10 bg-muted/30">
