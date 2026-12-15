@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
 import DOMPurify from "dompurify";
-import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import NotFound from "@/pages/NotFound";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Breadcrumb,
@@ -33,7 +34,6 @@ const categoryLabels = {
 
 export default function Page() {
   const { slug } = useParams();
-  const navigate = useNavigate();
   const [page, setPage] = useState<Page | null>(null);
   const [relatedPages, setRelatedPages] = useState<Page[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,18 +43,19 @@ export default function Page() {
   }, [slug]);
 
   const fetchPage = async () => {
+    setLoading(true);
     try {
       const { data, error } = await supabase
         .from("pages")
         .select("*")
         .eq("slug", slug)
         .eq("is_published", true)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
 
       if (!data) {
-        navigate("/404");
+        setPage(null);
         return;
       }
 
@@ -71,7 +72,7 @@ export default function Page() {
       setRelatedPages(related || []);
     } catch (error) {
       console.error("Error fetching page:", error);
-      navigate("/404");
+      setPage(null);
     } finally {
       setLoading(false);
     }
@@ -101,7 +102,7 @@ export default function Page() {
     );
   }
 
-  if (!page) return null;
+  if (!page) return <NotFound />;
 
   return (
     <div className="min-h-screen flex flex-col">
