@@ -20,6 +20,8 @@ const Index = () => {
       <main className="flex-1">
         <Hero />
 
+        <ProgramSection />
+
         <WelcomeSection />
 
         <AboutSection />
@@ -27,7 +29,7 @@ const Index = () => {
         <ValuePillars />
 
         {/* Public Announcements */}
-        <section className="py-6 md:py-12 bg-muted/30">
+        <section className="py-6 sm:py-10 bg-muted/30">
           <div className="container mx-auto px-4 max-w-4xl">
             <AnnouncementsList visibility="public" limit={3} />
           </div>
@@ -36,8 +38,6 @@ const Index = () => {
         <StatsSection />
 
         <NewsSection />
-
-        <ProgramSection />
 
         <FeaturedProducts />
 

@@ -2,57 +2,57 @@ import { Card, CardContent } from "@/components/ui/card";
 
 const WelcomeSection = () => {
   return (
-    <section className="py-20 bg-background">
+    <section className="py-10 sm:py-14 md:py-20 bg-background">
       <div className="container mx-auto px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Sambutan Pengasuh
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-6 sm:mb-10">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground mb-3">
+              Sambutan Ketua KASAN
             </h2>
-            <div className="w-20 h-1 bg-gold mx-auto rounded-full"></div>
+            <div className="w-16 sm:w-20 h-1 bg-gold mx-auto rounded-full"></div>
           </div>
 
           <Card className="border-2 border-primary/10">
-            <CardContent className="p-8 md:p-12">
-              <div className="text-center mb-6">
-                <div className="w-24 h-24 mx-auto mb-4 rounded-full bg-emeraldLight flex items-center justify-center">
-                  <span className="text-3xl text-primary">ح</span>
+            <CardContent className="p-5 sm:p-8 md:p-10">
+              <div className="text-center mb-5 sm:mb-6">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-3 sm:mb-4 rounded-full bg-emeraldLight flex items-center justify-center border-2 border-gold/40">
+                  <span className="text-xl sm:text-2xl font-bold text-primary">AM</span>
                 </div>
-                <h3 className="text-xl font-bold text-foreground mb-2">
-                  Al-Ustadz KH. Muhammad Al-Hasani
+                <h3 className="text-lg sm:text-xl font-bold text-foreground mb-1">
+                  Ali Muhsin, S.Pd.
                 </h3>
-                <p className="text-sm text-muted-foreground">Pengasuh PP An-Nidhomiyyah</p>
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground">
+                  Ketua KASAN Periode 2026–2029
+                </p>
               </div>
 
-              <div className="space-y-4 text-foreground/80 leading-relaxed">
-                <p className="text-lg italic text-center mb-6">
-                  "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ"
-                </p>
-                
-                <p>
-                  Assalamu'alaikum Warahmatullahi Wabarakatuh,
+              <div className="space-y-3.5 text-sm sm:text-base text-foreground/85 leading-relaxed">
+                <p className="font-medium text-foreground">
+                  Assalamu&apos;alaikum Warahmatullahi Wabarakatuh,
                 </p>
 
                 <p>
-                  Alhamdulillah, segala puji bagi Allah SWT yang telah memberikan kita nikmat 
-                  iman dan Islam. Shalawat serta salam semoga tercurah kepada Nabi Muhammad SAW, 
-                  keluarga, dan para sahabatnya.
+                  Saudara-saudariku para alumni Pondok Pesantren An-Nidhomiyyah
+                  Al-Hasani di mana pun berada. Jarak dan kesibukan jangan sampai
+                  memutus tali silaturahmi yang dulu kita rajut bersama di
+                  pesantren.
                 </p>
 
                 <p>
-                  Platform alumni ini merupakan wujud komitmen kita untuk menjaga silaturahmi 
-                  dan ukhuwah islamiyah di antara para alumni. Semoga dengan adanya wadah ini, 
-                  nilai-nilai pesantren yang telah tertanam dapat terus diamalkan dan disebarluaskan 
-                  di masyarakat.
+                  Di periode 2026–2029 ini, portal KASAN hadir agar kita lebih
+                  mudah saling menyapa, merapikan pendataan alumni lintas
+                  angkatan, menggerakkan infaq sosial, serta saling melariskan
+                  usaha sesama alumni.
                 </p>
 
                 <p>
-                  Mari kita bersama-sama membangun jaringan alumni yang kuat, saling mendukung, 
-                  dan memberikan manfaat bagi agama, bangsa, dan negara.
+                  Mari daftarkan diri, lengkapi profil, dan jadikan KASAN sebagai
+                  rumah bersama yang membawa keberkahan bagi keluarga besar
+                  An-Nidhomiyyah dan masyarakat luas.
                 </p>
 
-                <p className="font-semibold">
-                  Wassalamu'alaikum Warahmatullahi Wabarakatuh
+                <p className="font-semibold text-foreground pt-1">
+                  Wassalamu&apos;alaikum Warahmatullahi Wabarakatuh
                 </p>
               </div>
             </CardContent>

@@ -99,9 +99,9 @@ const Footer = () => {
           </div>
         </div>
 
-        <div className="border-t border-white/10 mt-8 pt-8 text-center text-sm opacity-80">
+        <div className="border-t border-white/10 mt-8 pt-6 text-center text-xs sm:text-sm opacity-80">
           <p>
-            © 2024 Pondok Pesantren An-Nidhomiyyah Al-Hasani. Semua hak dilindungi.
+            © 2026 KASAN — Pondok Pesantren An-Nidhomiyyah Al-Hasani. Semua hak dilindungi.
           </p>
         </div>
       </div>
