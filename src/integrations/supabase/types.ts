@@ -31,6 +31,7 @@ export type Database = {
           updated_at: string | null
           view_count: number | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           contact_whatsapp?: string | null
@@ -83,6 +84,7 @@ export type Database = {
           updated_at: string | null
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string | null
@@ -116,6 +118,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           author_name?: string | null
@@ -151,6 +154,7 @@ export type Database = {
           id: string
           target_module: string
         }
+        ComputedFields: never
         Insert: {
           action_type: Database["public"]["Enums"]["audit_action_type"]
           admin_id: string
@@ -188,6 +192,7 @@ export type Database = {
           phone: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string | null
@@ -219,6 +224,7 @@ export type Database = {
           id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string | null
@@ -245,6 +251,7 @@ export type Database = {
           id: string
           image_url: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string | null
@@ -271,6 +278,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -302,6 +310,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           category: Database["public"]["Enums"]["page_category"]
           content: string
@@ -332,6 +341,7 @@ export type Database = {
           image_url: string
           product_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           display_order?: number | null
@@ -372,6 +382,7 @@ export type Database = {
           tahun_masuk: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           avatar_url?: string | null
@@ -419,6 +430,7 @@ export type Database = {
           tipe: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           alumni_id?: string | null
           created_at?: string
@@ -470,6 +482,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -492,6 +505,7 @@ export type Database = {
           video_id: string
           youtube_url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -518,7 +532,7 @@ export type Database = {
     }
     Functions: {
       get_organization_balance: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           general_balance: number
           haul_balance: number
