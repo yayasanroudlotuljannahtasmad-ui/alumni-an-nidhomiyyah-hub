@@ -17,7 +17,7 @@ const Hero = () => {
         .from("hero_settings")
         .select("image_url")
         .eq("is_active", true)
-        .single();
+        .maybeSingle();
 
       if (error) {
         // No active hero or error, use fallback
