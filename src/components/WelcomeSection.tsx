@@ -32,7 +32,7 @@ const WelcomeSection = () => {
                 </p>
 
                 <p>
-                  Saudara-saudariku para alumni Pondok Pesantren An-Nidhomiyyah
+                  Saudara-saudaraku para alumni Pondok Pesantren An-Nidhomiyyah
                   Al-Hasani di mana pun berada. Jarak dan kesibukan jangan sampai
                   memutus tali silaturahmi yang dulu kita rajut bersama di
                   pesantren.
