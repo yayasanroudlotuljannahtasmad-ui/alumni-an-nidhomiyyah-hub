@@ -87,7 +87,7 @@ const ArticleDetail = () => {
     if (!article) return null;
     
     const description = truncate(stripHtml(article.content), 160);
-    const siteUrl = "https://kasantuban.org";
+    const siteUrl = "https://www.kasantuban.web.id";
     const articleUrl = `${siteUrl}/berita/${article.id}`;
     const imageUrl = article.image_url || `${siteUrl}/hero-og.jpg`;
     const siteName = "Keluarga Alumni Santri An-Nidhomiyyah";

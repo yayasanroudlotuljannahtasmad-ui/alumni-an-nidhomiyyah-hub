@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
     const contentId = url.searchParams.get("id");
     const userAgent = req.headers.get("user-agent");
 
-    const siteUrl = Deno.env.get("SITE_URL") || "https://kasantuban.org";
+    const siteUrl = Deno.env.get("SITE_URL") || "https://www.kasantuban.web.id";
     const siteName = "Keluarga Alumni Santri An-Nidhomiyyah";
     const defaultImage = `${siteUrl}/hero-og.jpg`;
 

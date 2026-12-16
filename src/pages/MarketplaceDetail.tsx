@@ -70,7 +70,7 @@ const MarketplaceDetail = () => {
     if (!product) return null;
     
     const sortedImages = product.product_images?.sort((a, b) => a.display_order - b.display_order) || [];
-    const siteUrl = "https://kasantuban.org";
+    const siteUrl = "https://www.kasantuban.web.id";
     const siteName = "Keluarga Alumni Santri An-Nidhomiyyah";
     const productUrl = `${siteUrl}/marketplace/${product.id}`;
     const imageUrl = sortedImages[0]?.image_url || `${siteUrl}/hero-og.jpg`;

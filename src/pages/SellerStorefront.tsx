@@ -122,7 +122,7 @@ const SellerStorefront = () => {
   const seoData = useMemo(() => {
     if (!seller) return null;
     
-    const siteUrl = "https://kasantuban.org";
+    const siteUrl = "https://www.kasantuban.web.id";
     const siteName = "Keluarga Alumni Santri An-Nidhomiyyah";
     const sellerUrl = `${siteUrl}/marketplace/seller/${seller.id}`;
     const imageUrl = seller.avatar_url || `${siteUrl}/hero-og.jpg`;
